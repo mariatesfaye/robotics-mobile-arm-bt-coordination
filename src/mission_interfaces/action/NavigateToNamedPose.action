@@ -1,0 +1,9 @@
+string pose_name
+string robot_id
+---
+bool success
+string message
+float64 path_length
+---
+float64 distance_remaining
+string pose_name

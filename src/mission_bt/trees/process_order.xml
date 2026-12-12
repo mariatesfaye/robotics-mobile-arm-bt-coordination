@@ -1,0 +1,33 @@
+<root BTCPP_format="4">
+  <BehaviorTree ID="ProcessOrder">
+    <Sequence name="ProcessOrder">
+      <Retry num_attempts="2" name="AcquirePartAtBin">
+        <Sequence>
+          <NavigateToNamedPose pose_name="part_bin_A"/>
+          <LoadPartAtBin/>
+        </Sequence>
+      </Retry>
+      <Retry num_attempts="2" name="GoToStation">
+        <Sequence>
+          <NavigateToNamedPose pose_name="approach_dock"/>
+          <DockAtStation/>
+        </Sequence>
+      </Retry>
+      <Retry num_attempts="3" name="ManipulateWithRecovery">
+        <Fallback>
+          <Sequence>
+            <EstimatePose/>
+            <PickAndPlace/>
+          </Sequence>
+          <Sequence>
+            <LogFault/>
+            <RedockOrRefreshPose/>
+            <AlwaysFailure/>
+          </Sequence>
+        </Fallback>
+      </Retry>
+      <NavigateToNamedPose pose_name="staging"/>
+      <ReportOrderComplete/>
+    </Sequence>
+  </BehaviorTree>
+</root>

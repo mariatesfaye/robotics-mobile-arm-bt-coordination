@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<sdf version="1.8">
+  <model name="part_l_bracket">
+    <pose>0 0 0.04 0 0 0</pose>
+    <link name="link">
+      <inertial>
+        <mass>0.18</mass>
+        <inertia>
+          <ixx>0.0003</ixx><iyy>0.0003</iyy><izz>0.0003</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <collision name="leg_a">
+        <pose>0.03 0 0 0 0 0</pose>
+        <geometry><box><size>0.10 0.04 0.04</size></box></geometry>
+      </collision>
+      <visual name="leg_a">
+        <pose>0.03 0 0 0 0 0</pose>
+        <geometry><box><size>0.10 0.04 0.04</size></box></geometry>
+        <material>
+          <ambient>0.2 0.7 0.3 1</ambient>
+          <diffuse>0.25 0.8 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="leg_b">
+        <pose>-0.03 0.04 0 0 0 0</pose>
+        <geometry><box><size>0.04 0.12 0.04</size></box></geometry>
+      </collision>
+      <visual name="leg_b">
+        <pose>-0.03 0.04 0 0 0 0</pose>
+        <geometry><box><size>0.04 0.12 0.04</size></box></geometry>
+        <material>
+          <ambient>0.2 0.7 0.3 1</ambient>
+          <diffuse>0.25 0.8 0.35 1</diffuse>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

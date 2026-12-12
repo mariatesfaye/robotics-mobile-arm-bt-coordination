@@ -1,0 +1,8 @@
+# Armed by evaluation_runner. Consumed only by fault_injection proxies.
+# mission_bt must never call this.
+string action_name
+uint8 fail_count
+string failure_code
+---
+bool armed
+string message

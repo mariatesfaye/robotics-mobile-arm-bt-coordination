@@ -1,0 +1,8 @@
+string part_id
+---
+bool success
+geometry_msgs/PoseStamped pose
+float32 confidence
+string failure_code
+---
+uint8 progress

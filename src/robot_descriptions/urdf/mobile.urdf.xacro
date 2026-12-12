@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mobile">
+  <xacro:arg name="prefix" default="mobile/"/>
+  <xacro:property name="p" value="$(arg prefix)"/>
+
+  <link name="${p}base_footprint"/>
+  <joint name="${p}base_footprint_joint" type="fixed">
+    <parent link="${p}base_footprint"/>
+    <child link="${p}base_link"/>
+    <origin xyz="0 0 0.05" rpy="0 0 0"/>
+  </joint>
+
+  <link name="${p}base_link">
+    <visual>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <geometry><box size="0.38 0.32 0.12"/></geometry>
+      <material name="blue"><color rgba="0.1 0.35 0.7 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <geometry><box size="0.38 0.32 0.12"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="12"/>
+      <inertia ixx="0.15" iyy="0.15" izz="0.2" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <link name="${p}payload">
+    <visual>
+      <geometry><box size="0.22 0.22 0.08"/></geometry>
+      <material name="gray"><color rgba="0.8 0.8 0.85 1"/></material>
+    </visual>
+  </link>
+  <joint name="${p}payload_joint" type="fixed">
+    <parent link="${p}base_link"/>
+    <child link="${p}payload"/>
+    <origin xyz="0 0 0.16" rpy="0 0 0"/>
+  </joint>
+
+  <link name="${p}lidar_link"/>
+  <joint name="${p}lidar_joint" type="fixed">
+    <parent link="${p}base_link"/>
+    <child link="${p}lidar_link"/>
+    <origin xyz="0.12 0 0.10" rpy="0 0 0"/>
+  </joint>
+</robot>

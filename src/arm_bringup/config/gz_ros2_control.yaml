@@ -1,0 +1,14 @@
+# Named by the smoke-test failure path for check (d).
+# Fortress JointPositionController topics in sim_cell/models/station/model.sdf:
+#   /arm/joint/<joint_name>/cmd_pos
+# If a MoveIt goal in RViz fails to execute, confirm this mapping and that
+# ros-humble-gz-ros2-control is installed in the Humble image.
+hardware:
+  plugin: gz_ros2_control/GazeboSimSystem
+  joints:
+    - shoulder_pan_joint
+    - shoulder_lift_joint
+    - elbow_joint
+    - wrist_1_joint
+    - wrist_2_joint
+    - wrist_3_joint

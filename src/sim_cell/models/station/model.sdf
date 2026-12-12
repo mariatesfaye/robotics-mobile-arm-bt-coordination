@@ -1,0 +1,340 @@
+<?xml version="1.0"?>
+<!-- UR5e kinematic chain from the manufacturer DH table, primitive
+     collision for Fortress. Joint names match ur_description. Station
+     RGB-D is a fixed external camera, not wrist-mounted. -->
+<sdf version="1.8">
+  <model name="ur5e_station">
+    <pose>2.5 0 0 0 0 0</pose>
+    <static>false</static>
+
+    <link name="pedestal_link">
+      <inertial>
+        <mass>80</mass>
+        <inertia>
+          <ixx>5</ixx><iyy>5</iyy><izz>2</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+        <pose>0 0 0.4 0 0 0</pose>
+      </inertial>
+      <collision name="col">
+        <pose>0 0 0.4 0 0 0</pose>
+        <geometry><cylinder><radius>0.12</radius><length>0.8</length></cylinder></geometry>
+      </collision>
+      <visual name="vis">
+        <pose>0 0 0.4 0 0 0</pose>
+        <geometry><cylinder><radius>0.12</radius><length>0.8</length></cylinder></geometry>
+        <material>
+          <ambient>0.3 0.3 0.32 1</ambient>
+          <diffuse>0.35 0.35 0.38 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <link name="station_base">
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="vis">
+        <geometry><box><size>0.02 0.02 0.02</size></box></geometry>
+      </visual>
+    </link>
+    <joint name="pedestal_to_station_base" type="fixed">
+      <parent>pedestal_link</parent>
+      <child>station_base</child>
+      <pose>0 0 0.80 0 0 0</pose>
+    </joint>
+
+    <link name="camera_link">
+      <inertial>
+        <mass>0.2</mass>
+        <inertia>
+          <ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="body">
+        <geometry><box><size>0.06 0.04 0.04</size></box></geometry>
+        <material>
+          <ambient>0.05 0.05 0.05 1</ambient>
+          <diffuse>0.08 0.08 0.08 1</diffuse>
+        </material>
+      </visual>
+      <sensor name="rgbd_camera" type="rgbd_camera">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <visualize>true</visualize>
+        <topic>rgbd</topic>
+        <camera>
+          <horizontal_fov>1.047</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.15</near>
+            <far>4.0</far>
+          </clip>
+        </camera>
+      </sensor>
+    </link>
+    <!-- Camera relative to station_base: (0, 0.55, 0.45), looking at dock. -->
+    <joint name="station_base_to_camera" type="fixed">
+      <parent>station_base</parent>
+      <child>camera_link</child>
+      <pose>0 0.55 0.45 0 0.70 -1.5708</pose>
+    </joint>
+
+    <!-- UR5e DH (m): d1=0.1625 a2=-0.425 a3=-0.3922 d4=0.1333 d5=0.0997 d6=0.0996 -->
+    <link name="base_link">
+      <inertial>
+        <mass>4.0</mass>
+        <inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="vis">
+        <pose>0 0 0.05 0 0 0</pose>
+        <geometry><cylinder><radius>0.06</radius><length>0.1</length></cylinder></geometry>
+        <material><ambient>0.7 0.7 0.72 1</ambient><diffuse>0.8 0.8 0.82 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="station_to_ur_base" type="fixed">
+      <parent>station_base</parent>
+      <child>base_link</child>
+      <pose>0 0 0 0 0 0</pose>
+    </joint>
+
+    <link name="shoulder_link">
+      <inertial>
+        <mass>3.7</mass>
+        <inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <pose>0 0 0.05 0 0 0</pose>
+        <geometry><cylinder><radius>0.055</radius><length>0.12</length></cylinder></geometry>
+      </collision>
+      <visual name="vis">
+        <pose>0 0 0.05 0 0 0</pose>
+        <geometry><cylinder><radius>0.055</radius><length>0.12</length></cylinder></geometry>
+        <material><ambient>0.85 0.55 0.1 1</ambient><diffuse>0.95 0.62 0.12 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="shoulder_pan_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>shoulder_link</child>
+      <pose>0 0 0.1625 0 0 0</pose>
+      <axis><xyz>0 0 1</xyz><limit><lower>-6.28</lower><upper>6.28</upper><effort>150</effort><velocity>3</velocity></limit></axis>
+    </joint>
+
+    <link name="upper_arm_link">
+      <inertial>
+        <mass>8.4</mass>
+        <pose>0 0 0.2125 0 0 0</pose>
+        <inertia><ixx>0.2</ixx><iyy>0.2</iyy><izz>0.04</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <pose>0 0 0.2125 0 0 0</pose>
+        <geometry><box><size>0.08 0.08 0.425</size></box></geometry>
+      </collision>
+      <visual name="vis">
+        <pose>0 0 0.2125 0 0 0</pose>
+        <geometry><box><size>0.08 0.08 0.425</size></box></geometry>
+        <material><ambient>0.85 0.55 0.1 1</ambient><diffuse>0.95 0.62 0.12 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="shoulder_lift_joint" type="revolute">
+      <parent>shoulder_link</parent>
+      <child>upper_arm_link</child>
+      <pose>0 0.1333 0 1.5708 0 0</pose>
+      <axis><xyz>0 0 1</xyz><limit><lower>-6.28</lower><upper>6.28</upper><effort>150</effort><velocity>3</velocity></limit></axis>
+    </joint>
+
+    <link name="forearm_link">
+      <inertial>
+        <mass>2.3</mass>
+        <pose>0 0 0.196 0 0 0</pose>
+        <inertia><ixx>0.08</ixx><iyy>0.08</iyy><izz>0.02</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <pose>0 0 0.196 0 0 0</pose>
+        <geometry><box><size>0.06 0.06 0.3922</size></box></geometry>
+      </collision>
+      <visual name="vis">
+        <pose>0 0 0.196 0 0 0</pose>
+        <geometry><box><size>0.06 0.06 0.3922</size></box></geometry>
+        <material><ambient>0.85 0.55 0.1 1</ambient><diffuse>0.95 0.62 0.12 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="elbow_joint" type="revolute">
+      <parent>upper_arm_link</parent>
+      <child>forearm_link</child>
+      <pose>0 -0.1197 0.425 0 0 0</pose>
+      <axis><xyz>0 0 1</xyz><limit><lower>-3.14</lower><upper>3.14</upper><effort>150</effort><velocity>3</velocity></limit></axis>
+    </joint>
+
+    <link name="wrist_1_link">
+      <inertial>
+        <mass>1.2</mass>
+        <inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.04</radius><length>0.08</length></cylinder></geometry>
+        <material><ambient>0.7 0.7 0.72 1</ambient><diffuse>0.8 0.8 0.82 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="wrist_1_joint" type="revolute">
+      <parent>forearm_link</parent>
+      <child>wrist_1_link</child>
+      <pose>0 0 0.3922 0 0 0</pose>
+      <axis><xyz>0 0 1</xyz><limit><lower>-6.28</lower><upper>6.28</upper><effort>28</effort><velocity>3</velocity></limit></axis>
+    </joint>
+
+    <link name="wrist_2_link">
+      <inertial>
+        <mass>1.2</mass>
+        <inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.038</radius><length>0.08</length></cylinder></geometry>
+        <material><ambient>0.85 0.55 0.1 1</ambient><diffuse>0.95 0.62 0.12 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="wrist_2_joint" type="revolute">
+      <parent>wrist_1_link</parent>
+      <child>wrist_2_link</child>
+      <pose>0 0.0997 0 1.5708 0 0</pose>
+      <axis><xyz>0 0 1</xyz><limit><lower>-6.28</lower><upper>6.28</upper><effort>28</effort><velocity>3</velocity></limit></axis>
+    </joint>
+
+    <link name="wrist_3_link">
+      <inertial>
+        <mass>0.2</mass>
+        <inertia><ixx>0.002</ixx><iyy>0.002</iyy><izz>0.002</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.03</radius><length>0.04</length></cylinder></geometry>
+        <material><ambient>0.7 0.7 0.72 1</ambient><diffuse>0.8 0.8 0.82 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="wrist_3_joint" type="revolute">
+      <parent>wrist_2_link</parent>
+      <child>wrist_3_link</child>
+      <pose>0 0 0.0996 0 0 0</pose>
+      <axis><xyz>0 0 1</xyz><limit><lower>-6.28</lower><upper>6.28</upper><effort>28</effort><velocity>3</velocity></limit></axis>
+    </joint>
+
+    <link name="tool0">
+      <inertial>
+        <mass>0.1</mass>
+        <inertia><ixx>0.0001</ixx><iyy>0.0001</iyy><izz>0.0001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="vis">
+        <geometry><box><size>0.02 0.02 0.02</size></box></geometry>
+      </visual>
+    </link>
+    <joint name="wrist_3_to_tool0" type="fixed">
+      <parent>wrist_3_link</parent>
+      <child>tool0</child>
+      <pose>0 0.0996 0 -1.5708 -1.5708 0</pose>
+    </joint>
+
+    <link name="left_finger">
+      <inertial>
+        <mass>0.05</mass>
+        <inertia><ixx>0.0001</ixx><iyy>0.0001</iyy><izz>0.0001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <pose>0 0.01 0.03 0 0 0</pose>
+        <geometry><box><size>0.01 0.02 0.06</size></box></geometry>
+      </collision>
+      <visual name="vis">
+        <pose>0 0.01 0.03 0 0 0</pose>
+        <geometry><box><size>0.01 0.02 0.06</size></box></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.2 0.2 0.2 1</diffuse></material>
+      </visual>
+    </link>
+    <link name="right_finger">
+      <inertial>
+        <mass>0.05</mass>
+        <inertia><ixx>0.0001</ixx><iyy>0.0001</iyy><izz>0.0001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <pose>0 -0.01 0.03 0 0 0</pose>
+        <geometry><box><size>0.01 0.02 0.06</size></box></geometry>
+      </collision>
+      <visual name="vis">
+        <pose>0 -0.01 0.03 0 0 0</pose>
+        <geometry><box><size>0.01 0.02 0.06</size></box></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.2 0.2 0.2 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="left_finger_joint" type="prismatic">
+      <parent>tool0</parent>
+      <child>left_finger</child>
+      <pose>0 0.02 0 0 0 0</pose>
+      <axis><xyz>0 1 0</xyz><limit><lower>0</lower><upper>0.04</upper><effort>20</effort><velocity>0.1</velocity></limit></axis>
+    </joint>
+    <joint name="right_finger_joint" type="prismatic">
+      <parent>tool0</parent>
+      <child>right_finger</child>
+      <pose>0 -0.02 0 0 0 0</pose>
+      <axis><xyz>0 -1 0</xyz><limit><lower>0</lower><upper>0.04</upper><effort>20</effort><velocity>0.1</velocity></limit></axis>
+    </joint>
+
+    <plugin filename="libignition-gazebo-joint-state-publisher-system.so"
+            name="ignition::gazebo::systems::JointStatePublisher">
+      <topic>arm/joint_states</topic>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>shoulder_pan_joint</joint_name>
+      <topic>/arm/joint/shoulder_pan_joint/cmd_pos</topic>
+      <p_gain>20</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>shoulder_lift_joint</joint_name>
+      <topic>/arm/joint/shoulder_lift_joint/cmd_pos</topic>
+      <p_gain>20</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>elbow_joint</joint_name>
+      <topic>/arm/joint/elbow_joint/cmd_pos</topic>
+      <p_gain>20</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>wrist_1_joint</joint_name>
+      <topic>/arm/joint/wrist_1_joint/cmd_pos</topic>
+      <p_gain>12</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>wrist_2_joint</joint_name>
+      <topic>/arm/joint/wrist_2_joint/cmd_pos</topic>
+      <p_gain>12</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>wrist_3_joint</joint_name>
+      <topic>/arm/joint/wrist_3_joint/cmd_pos</topic>
+      <p_gain>8</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>left_finger_joint</joint_name>
+      <topic>/arm/joint/left_finger_joint/cmd_pos</topic>
+      <p_gain>40</p_gain>
+    </plugin>
+    <plugin filename="libignition-gazebo-joint-position-controller-system.so"
+            name="ignition::gazebo::systems::JointPositionController">
+      <joint_name>right_finger_joint</joint_name>
+      <topic>/arm/joint/right_finger_joint/cmd_pos</topic>
+      <p_gain>40</p_gain>
+    </plugin>
+  </model>
+</sdf>

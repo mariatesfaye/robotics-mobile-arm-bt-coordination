@@ -1,0 +1,10 @@
+float64 offset_x
+float64 offset_y
+float64 offset_yaw
+string robot_id
+---
+bool success
+string failure_code
+float64 dock_error
+---
+float64 dock_error

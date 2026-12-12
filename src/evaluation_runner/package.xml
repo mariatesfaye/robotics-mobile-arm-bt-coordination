@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>evaluation_runner</name>
+  <version>1.0.0</version>
+  <description>240-trial paired protocol, flake log, metrics.</description>
+  <maintainer email="student@example.com">Robotics MSc</maintainer>
+  <license>Apache-2.0</license>
+  <depend>rclpy</depend>
+  <depend>mission_interfaces</depend>
+  <depend>tf2_ros</depend>
+  <depend>geometry_msgs</depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

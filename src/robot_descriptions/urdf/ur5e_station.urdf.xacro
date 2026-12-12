@@ -1,0 +1,150 @@
+<?xml version="1.0"?>
+<!-- UR5e DH from Universal Robots (d1=0.1625, a2=-0.425, a3=-0.3922,
+     d4=0.1333, d5=0.0997, d6=0.0996). Primitive visuals so the workspace
+     builds without downloading vendor meshes. Joint names match
+     ur_description. Prefer official ur_description meshes when installed. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ur5e_station">
+  <xacro:arg name="prefix" default="arm/"/>
+  <xacro:property name="p" value="$(arg prefix)"/>
+  <xacro:property name="orange" value="0.95 0.62 0.12 1"/>
+  <xacro:property name="gray" value="0.8 0.8 0.82 1"/>
+
+  <link name="${p}pedestal_link">
+    <visual>
+      <origin xyz="0 0 0.4" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.12" length="0.8"/></geometry>
+      <material name="ped"><color rgba="0.35 0.35 0.38 1"/></material>
+    </visual>
+  </link>
+  <link name="${p}station_base"/>
+  <joint name="${p}pedestal_to_station_base" type="fixed">
+    <parent link="${p}pedestal_link"/>
+    <child link="${p}station_base"/>
+    <origin xyz="0 0 0.80" rpy="0 0 0"/>
+  </joint>
+
+  <link name="${p}camera_link">
+    <visual>
+      <geometry><box size="0.06 0.04 0.04"/></geometry>
+      <material name="cam"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+  </link>
+  <joint name="${p}station_base_to_camera" type="fixed">
+    <parent link="${p}station_base"/>
+    <child link="${p}camera_link"/>
+    <origin xyz="0 0.55 0.45" rpy="0 0.70 -1.5708"/>
+  </joint>
+  <link name="${p}camera_optical_frame"/>
+  <joint name="${p}camera_optical" type="fixed">
+    <parent link="${p}camera_link"/>
+    <child link="${p}camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+  </joint>
+
+  <link name="${p}base_link">
+    <visual>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.06" length="0.1"/></geometry>
+      <material name="g"><color rgba="${gray}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}station_to_ur_base" type="fixed">
+    <parent link="${p}station_base"/>
+    <child link="${p}base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="${p}shoulder_link">
+    <visual>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.055" length="0.12"/></geometry>
+      <material name="o"><color rgba="${orange}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}shoulder_pan_joint" type="revolute">
+    <parent link="${p}base_link"/>
+    <child link="${p}shoulder_link"/>
+    <origin xyz="0 0 0.1625" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2832" upper="6.2832" effort="150" velocity="3.14"/>
+  </joint>
+
+  <link name="${p}upper_arm_link">
+    <visual>
+      <origin xyz="0 0 0.2125" rpy="0 0 0"/>
+      <geometry><box size="0.08 0.08 0.425"/></geometry>
+      <material name="o2"><color rgba="${orange}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}shoulder_lift_joint" type="revolute">
+    <parent link="${p}shoulder_link"/>
+    <child link="${p}upper_arm_link"/>
+    <origin xyz="0 0.1333 0" rpy="1.5708 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2832" upper="6.2832" effort="150" velocity="3.14"/>
+  </joint>
+
+  <link name="${p}forearm_link">
+    <visual>
+      <origin xyz="0 0 0.196" rpy="0 0 0"/>
+      <geometry><box size="0.06 0.06 0.3922"/></geometry>
+      <material name="o3"><color rgba="${orange}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}elbow_joint" type="revolute">
+    <parent link="${p}upper_arm_link"/>
+    <child link="${p}forearm_link"/>
+    <origin xyz="0 -0.1197 0.425" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.1416" upper="3.1416" effort="150" velocity="3.14"/>
+  </joint>
+
+  <link name="${p}wrist_1_link">
+    <visual>
+      <geometry><cylinder radius="0.04" length="0.08"/></geometry>
+      <material name="g2"><color rgba="${gray}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}wrist_1_joint" type="revolute">
+    <parent link="${p}forearm_link"/>
+    <child link="${p}wrist_1_link"/>
+    <origin xyz="0 0 0.3922" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2832" upper="6.2832" effort="28" velocity="3.14"/>
+  </joint>
+
+  <link name="${p}wrist_2_link">
+    <visual>
+      <geometry><cylinder radius="0.038" length="0.08"/></geometry>
+      <material name="o4"><color rgba="${orange}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}wrist_2_joint" type="revolute">
+    <parent link="${p}wrist_1_link"/>
+    <child link="${p}wrist_2_link"/>
+    <origin xyz="0 0.0997 0" rpy="1.5708 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2832" upper="6.2832" effort="28" velocity="3.14"/>
+  </joint>
+
+  <link name="${p}wrist_3_link">
+    <visual>
+      <geometry><cylinder radius="0.03" length="0.04"/></geometry>
+      <material name="g3"><color rgba="${gray}"/></material>
+    </visual>
+  </link>
+  <joint name="${p}wrist_3_joint" type="revolute">
+    <parent link="${p}wrist_2_link"/>
+    <child link="${p}wrist_3_link"/>
+    <origin xyz="0 0 0.0996" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.2832" upper="6.2832" effort="28" velocity="3.14"/>
+  </joint>
+
+  <link name="${p}tool0"/>
+  <joint name="${p}wrist_3_to_tool0" type="fixed">
+    <parent link="${p}wrist_3_link"/>
+    <child link="${p}tool0"/>
+    <origin xyz="0 0.0996 0" rpy="-1.5708 -1.5708 0"/>
+  </joint>
+</robot>

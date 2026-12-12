@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<robot name="ur5e_station">
+  <group name="manipulator">
+    <chain base_link="arm/base_link" tip_link="arm/tool0"/>
+  </group>
+  <group_state name="home" group="manipulator">
+    <joint name="arm/shoulder_pan_joint" value="0"/>
+    <joint name="arm/shoulder_lift_joint" value="-1.57"/>
+    <joint name="arm/elbow_joint" value="1.57"/>
+    <joint name="arm/wrist_1_joint" value="-1.57"/>
+    <joint name="arm/wrist_2_joint" value="-1.57"/>
+    <joint name="arm/wrist_3_joint" value="0"/>
+  </group_state>
+  <disable_collisions link1="arm/base_link" link2="arm/shoulder_link" reason="Adjacent"/>
+  <disable_collisions link1="arm/shoulder_link" link2="arm/upper_arm_link" reason="Adjacent"/>
+  <disable_collisions link1="arm/upper_arm_link" link2="arm/forearm_link" reason="Adjacent"/>
+  <disable_collisions link1="arm/forearm_link" link2="arm/wrist_1_link" reason="Adjacent"/>
+  <disable_collisions link1="arm/wrist_1_link" link2="arm/wrist_2_link" reason="Adjacent"/>
+  <disable_collisions link1="arm/wrist_2_link" link2="arm/wrist_3_link" reason="Adjacent"/>
+</robot>

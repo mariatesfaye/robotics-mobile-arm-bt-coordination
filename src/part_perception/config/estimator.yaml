@@ -1,0 +1,8 @@
+# Frozen after Phase 4. Do not retune for l_bracket.
+depth_pose_server:
+  ros__parameters:
+    depth_topic: /arm/camera/depth_image
+    info_topic: /arm/camera/camera_info
+    camera_frame: arm/camera_link
+    min_depth: 0.2
+    max_depth: 2.5

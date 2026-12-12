@@ -1,0 +1,14 @@
+string order_id
+string part_id
+string shelf_slot
+string assigned_robot_id
+bool success
+string failure_code
+float64 cycle_time
+float64 placement_error
+float64 yaw_error
+float64 dock_error
+uint8 grasp_attempts
+uint8 dock_attempts
+builtin_interfaces/Time start
+builtin_interfaces/Time end

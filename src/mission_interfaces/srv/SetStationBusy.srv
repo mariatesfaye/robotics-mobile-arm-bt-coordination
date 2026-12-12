@@ -1,0 +1,5 @@
+bool busy
+string robot_id
+---
+bool granted
+string holder

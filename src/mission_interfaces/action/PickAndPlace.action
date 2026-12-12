@@ -1,0 +1,9 @@
+string part_id
+string shelf_slot
+geometry_msgs/PoseStamped part_pose
+---
+bool success
+string failure_code
+float64 placement_error
+---
+string phase

@@ -1,0 +1,9 @@
+cell_size: 30
+conditions: [nominal, offset_dock, unseen_part, injected_fault]
+modes: [baseline, system]
+watchdog_sec: 360
+expected_cycle_sec: 180
+budget_hours: 18
+tuning_parts: [box, cylinder]
+unseen_part: l_bracket
+results_dir: eval_results
