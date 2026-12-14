@@ -23,9 +23,16 @@ From the **host**:
 ./scripts/submit_from_host.sh quick
 ```
 
-Check:
+Check (from repo root on the host — same folder as `docker-compose.yml`):
 
-- `grep ALL_SMOKE eval_results/smoke.log` → `ALL SMOKE CHECKS PASSED`
+```bash
+grep 'ALL SMOKE CHECKS PASSED' eval_results/smoke.log
+tail eval_results/e2e/submit_order.log
+```
+
+If `grep` prints nothing but `quick` showed `ALL SMOKE CHECKS PASSED` on the terminal, the log file may not have flushed yet; run `cat eval_results/smoke.log` or re-run `./scripts/submit_from_host.sh smoke`.
+
+**If `quick` or `smoke` fails:** open `eval_results/launch_headless.log` on the host. Search for `ERROR`, `process has died`, or `spawn_entity` timeouts — paste that block when asking for help (e.g. Gazebo GUI crash means you launched without `headless:=true`).
 - `cat eval_results/prove_attempts.log` → `PASS Retry(3)` and `PASS Retry(2)`
 - `cat eval_results/e2e/submit_order.log` → should not say `submit_order not available`
 
