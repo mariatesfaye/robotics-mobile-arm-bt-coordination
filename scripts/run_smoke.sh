@@ -120,7 +120,10 @@ except Exception as e:
 for n in nodes:
     if n.startswith('/_') or 'ros2cli' in n:
         continue
-    p=subprocess.run(['ros2','param','get',n,'use_sim_time'], capture_output=True, text=True)
+    try:
+        p=subprocess.run(['ros2','param','get',n,'use_sim_time'], capture_output=True, text=True, timeout=2)
+    except subprocess.TimeoutExpired:
+        continue
     out=(p.stdout or '') + (p.stderr or '')
     if p.returncode != 0:
         continue

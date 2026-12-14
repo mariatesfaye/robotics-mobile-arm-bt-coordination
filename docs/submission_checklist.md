@@ -2,8 +2,12 @@
 
 Mark **DONE** only when the artifact exists. Do not tick a cell because the code path exists.
 
+**Run locally:** [`submission_runbook.md`](submission_runbook.md) — `./scripts/submit_from_host.sh quick` then `matrix-bg` (Cursor agent disconnects on long Gazebo runs).
+
 | Item | Artifact | Status |
 |------|----------|--------|
+| Unit tests (no ROS) | `eval_results/pytest.log` — `python3 -m pytest -q` | DONE (34 passed in Docker) |
+| BT Retry prove-attempts | `eval_results/prove_attempts.log` | RUN `./scripts/submit_from_host.sh gates` |
 | One end-to-end order verified | `eval_results/e2e/` run log and/or screenshot (RViz or Gazebo of a completed `box` → `slot_*` order) | TODO |
 | Matrix CSV complete for all cells | `eval_results/trials.csv` with 8 × 30 = 240 **non-flake** rows (or a pre-registered reduced N, declared in this file) | TODO |
 | `docs/results.md` populated | [`docs/results.md`](results.md) tables no longer TBD | TODO |

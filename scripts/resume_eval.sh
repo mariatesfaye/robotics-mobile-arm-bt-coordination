@@ -22,6 +22,7 @@ launch_if_needed() {
   pkill -f 'ros2 launch sim_cell system.launch.py' 2>/dev/null || true
   pkill -f 'ign gazebo' 2>/dev/null || true
   sleep 2
+  export RCUTILS_LOGGING_SEVERITY="${RCUTILS_LOGGING_SEVERITY:-WARN}"
   ros2 launch sim_cell system.launch.py headless:=true rviz:=false use_ground_truth:=true \
     > eval_results/launch_headless.log 2>&1 &
   echo "waiting for submit_order (up to 120s) ..."

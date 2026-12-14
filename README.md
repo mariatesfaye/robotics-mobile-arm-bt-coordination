@@ -60,6 +60,15 @@ ros2 launch sim_cell system.launch.py spawn_unseen:=true use_ground_truth:=false
 ros2 launch sim_cell system.launch.py num_mobiles:=2
 ```
 
+**Submission (run locally — survives IDE/agent disconnect):** see [`docs/submission_runbook.md`](docs/submission_runbook.md).
+
+```bash
+chmod +x scripts/submit_from_host.sh scripts/submit.sh
+./scripts/submit_from_host.sh quick       # ~10 min: launch + smoke + prove + one order
+./scripts/submit_from_host.sh matrix-bg # ~12–18 h: 240 trials, resumable
+./scripts/submit_from_host.sh results   # fill docs/results.md from CSV only
+```
+
 Evaluation batch (cell already running). `--dry-run` prints all 240 trials without Gazebo. Do not invent results; fill [`docs/results.md`](docs/results.md) from the CSVs.
 
 ```bash
