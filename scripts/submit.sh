@@ -41,10 +41,14 @@ case "$STEP" in
     log 'e2e: logged to eval_results/e2e/submit_order.log'
     ;;
   matrix)
+    log 'matrix: require sim (submit_order must exist)'
+    ./scripts/resume_eval.sh launch || exit 1
     log 'matrix: starting (resumable; ~12–18h)'
     ./scripts/run_matrix.sh 2>&1 | tee -a eval_results/matrix.log
     ;;
   matrix-bg)
+    log 'matrix: require sim (submit_order must exist)'
+    ./scripts/resume_eval.sh launch || exit 1
     log 'matrix: background via nohup'
     nohup ./scripts/run_matrix.sh >> eval_results/matrix.log 2>&1 &
     echo $! > eval_results/matrix.pid

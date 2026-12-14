@@ -47,10 +47,11 @@ docker exec -w /ws robotics-eval bash -lc 'source install/setup.bash && python3 
 System must stay up. Start the matrix in the **background**:
 
 ```bash
-./scripts/submit_from_host.sh launch    # if not already running
-./scripts/submit_from_host.sh matrix-bg
+./scripts/submit_from_host.sh matrix-bg   # starts headless sim if needed, then matrix
 tail -f eval_results/matrix.log
 ```
+
+**Important:** `run_matrix.sh` only submits trials; it does **not** start Gazebo by itself. `matrix-bg` now calls `launch` first. If you see `submit_order missing` in `matrix.log`, the stack was down — re-run `matrix-bg` after `quick` or `launch`.
 
 Resumable: stop anytime; restart `matrix-bg` — it skips non-flake rows already in `eval_results/trials.csv`.
 
