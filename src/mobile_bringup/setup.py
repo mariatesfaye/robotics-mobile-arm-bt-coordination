@@ -27,6 +27,7 @@ setup(
             'dock_server = mobile_bringup.dock_server:main',
             'simple_pose_controller = mobile_bringup.simple_pose_controller:main',
             'odom_tf_broadcaster = mobile_bringup.odom_tf_broadcaster:main',
+            'world_pose_odom = mobile_bringup.world_pose_odom:main',
         ],
     },
 )

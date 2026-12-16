@@ -7,6 +7,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, PushRosNamespace
+from launch.substitutions import TextSubstitution
 
 
 def generate_launch_description():
@@ -31,12 +32,31 @@ def generate_launch_description():
         [
             DeclareLaunchArgument('namespace', default_value='mobile'),
             DeclareLaunchArgument('use_sim_time', default_value='true'),
-            DeclareLaunchArgument('start_nav2', default_value='true'),
+            DeclareLaunchArgument('start_nav2', default_value='false'),
             DeclareLaunchArgument('use_ekf', default_value='true'),
-            DeclareLaunchArgument('use_nav2_actions', default_value='true'),
+            DeclareLaunchArgument('use_nav2_actions', default_value='false'),
+            DeclareLaunchArgument('odom_origin_x', default_value='-3.0'),
+            DeclareLaunchArgument('odom_origin_y', default_value='0.0'),
+            DeclareLaunchArgument('gazebo_model_name', default_value='mobile'),
             GroupAction(
                 [
                     PushRosNamespace(ns),
+                    Node(
+                        package='tf2_ros',
+                        executable='static_transform_publisher',
+                        name='world_to_odom',
+                        arguments=[
+                            LaunchConfiguration('odom_origin_x'),
+                            LaunchConfiguration('odom_origin_y'),
+                            '0',
+                            '0',
+                            '0',
+                            '0',
+                            TextSubstitution(text='world'),
+                            TextSubstitution(text='odom'),
+                        ],
+                        parameters=[{'use_sim_time': use_sim_time}],
+                    ),
                     Node(
                         package='mobile_bringup',
                         executable='named_pose_server',
@@ -46,6 +66,8 @@ def generate_launch_description():
                             {
                                 'use_sim_time': use_sim_time,
                                 'use_nav2': LaunchConfiguration('use_nav2_actions'),
+                                'odom_origin_x': LaunchConfiguration('odom_origin_x'),
+                                'odom_origin_y': LaunchConfiguration('odom_origin_y'),
                             }
                         ],
                     ),
@@ -54,14 +76,42 @@ def generate_launch_description():
                         executable='dock_server',
                         name='dock_server',
                         output='screen',
-                        parameters=[{'use_sim_time': use_sim_time}],
+                        parameters=[
+                            {
+                                'use_sim_time': use_sim_time,
+                                'odom_origin_x': LaunchConfiguration('odom_origin_x'),
+                                'odom_origin_y': LaunchConfiguration('odom_origin_y'),
+                            }
+                        ],
+                    ),
+                    Node(
+                        package='mobile_bringup',
+                        executable='world_pose_odom',
+                        name='world_pose_odom',
+                        output='screen',
+                        parameters=[
+                            {
+                                'use_sim_time': use_sim_time,
+                                'model_name': LaunchConfiguration('gazebo_model_name'),
+                                'origin_x': LaunchConfiguration('odom_origin_x'),
+                                'origin_y': LaunchConfiguration('odom_origin_y'),
+                                'child_frame': 'mobile/base_link',
+                            }
+                        ],
                     ),
                     Node(
                         package='mobile_bringup',
                         executable='odom_tf_broadcaster',
                         name='odom_tf_broadcaster',
                         output='screen',
-                        parameters=[{'use_sim_time': use_sim_time, 'odom_topic': 'odom'}],
+                        parameters=[
+                            {
+                                'use_sim_time': use_sim_time,
+                                'odom_topic': 'odom',
+                                'parent_frame': 'odom',
+                                'child_frame': 'mobile/base_link',
+                            }
+                        ],
                     ),
                     Node(
                         package='robot_localization',

@@ -167,7 +167,12 @@ def launch_setup(context, *args, **kwargs):
         )
     )
 
+    spawn_origins = {
+        'mobile': ('-3.0', '0.0', 'mobile'),
+        'mobile2': ('-3.0', '-1.2', 'mobile2'),
+    }
     for ns in robots:
+        ox, oy, gmodel = spawn_origins.get(ns, ('-3.0', '0.0', ns))
         actions.append(
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
@@ -180,6 +185,11 @@ def launch_setup(context, *args, **kwargs):
                 launch_arguments={
                     'use_sim_time': use_sim_time,
                     'namespace': ns,
+                    'use_nav2_actions': 'false',
+                    'start_nav2': 'false',
+                    'odom_origin_x': ox,
+                    'odom_origin_y': oy,
+                    'gazebo_model_name': gmodel,
                 }.items(),
             )
         )

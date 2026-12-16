@@ -14,14 +14,15 @@ source install/setup.bash
 STEP="${1:-status}"
 
 launch_if_needed() {
-  if ros2 service list 2>/dev/null | grep -q '/mission/submit_order$'; then
-    echo "system already up (submit_order present)"
+  if [[ "${FORCE_LAUNCH:-0}" != "1" ]] && ros2 service list 2>/dev/null | grep -q '/mission/submit_order$'; then
+    echo "system already up (submit_order present); FORCE_LAUNCH=1 to restart"
     return 0
   fi
+  if [[ "${FORCE_LAUNCH:-0}" == "1" ]]; then
+    echo "FORCE_LAUNCH=1: stopping previous stack ..."
+  fi
   echo "starting headless system.launch.py ..."
-  pkill -f 'ros2 launch sim_cell system.launch.py' 2>/dev/null || true
-  pkill -f 'ign gazebo' 2>/dev/null || true
-  sleep 2
+  "$(dirname "$0")/stop_stack.sh"
   export RCUTILS_LOGGING_SEVERITY="${RCUTILS_LOGGING_SEVERITY:-WARN}"
   ros2 launch sim_cell system.launch.py headless:=true rviz:=false use_ground_truth:=true \
     > eval_results/launch_headless.log 2>&1 &

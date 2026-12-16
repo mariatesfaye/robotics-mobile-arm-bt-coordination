@@ -34,13 +34,9 @@
   ros_type_name: "geometry_msgs/msg/Twist"
   gz_type_name: "gz.msgs.Twist"
   direction: ROS_TO_GZ
-- ros_topic_name: "/mobile/odom"
-  gz_topic_name: "/model/mobile/odometry"
-  ros_type_name: "nav_msgs/msg/Odometry"
-  gz_type_name: "gz.msgs.Odometry"
-  direction: GZ_TO_ROS
+# /mobile/odom is published by mobile_bringup/world_pose_odom from Pose_V (VelocityControl base).
 - ros_topic_name: "/mobile/scan"
-  gz_topic_name: "/model/mobile/scan"
+  gz_topic_name: "/scan"
   ros_type_name: "sensor_msgs/msg/LaserScan"
   gz_type_name: "gz.msgs.LaserScan"
   direction: GZ_TO_ROS

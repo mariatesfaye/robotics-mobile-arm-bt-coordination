@@ -14,8 +14,8 @@ MAP_ORIGIN_XY = (-4.0, -4.0)
 
 NAMED_POSES = {
     'part_bin_A': {'x': -2.00, 'y': 1.35, 'yaw': pi / 2.0},
-    'approach_dock': {'x': 0.70, 'y': 0.00, 'yaw': 0.0},
-    'dock_pose': {'x': 1.55, 'y': 0.00, 'yaw': 0.0},
+    'approach_dock': {'x': 1.75, 'y': 0.00, 'yaw': 0.0},
+    'dock_pose': {'x': 2.05, 'y': 0.00, 'yaw': 0.0},
     'staging': {'x': -2.00, 'y': -2.00, 'yaw': 0.0},
 }
 
@@ -25,7 +25,7 @@ SPAWN = {
     'station': {'x': 2.50, 'y': 0.0, 'yaw': 0.0},
 }
 
-DOCK_FRAME = {'x': 1.55, 'y': 0.0, 'z': 0.0, 'yaw': 0.0}
+DOCK_FRAME = {'x': 2.05, 'y': 0.0, 'z': 0.0, 'yaw': 0.0}
 
 # Pedestal top is station_base. Camera looks at the dock presentation volume.
 STATION_BASE = {'x': 2.50, 'y': 0.0, 'z': 0.80}

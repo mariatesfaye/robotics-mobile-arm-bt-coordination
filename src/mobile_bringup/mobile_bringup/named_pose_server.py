@@ -16,21 +16,26 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 
 from mission_interfaces.action import NavigateToNamedPose
-from mobile_bringup.poses import NAMED_POSES
+from mobile_bringup.poses import NAMED_POSES, pose_in_odom
 from mobile_bringup.simple_pose_controller import PoseServo, yaw_from_quat
 
 
 class NamedPoseServer(Node):
     def __init__(self) -> None:
         super().__init__('named_pose_server')
-        self.declare_parameter('use_nav2', True)
-        self.declare_parameter('timeout_sec', 90.0)
-        self._use_nav2 = self.get_parameter('use_nav2').value
+        self.declare_parameter('use_nav2', False)
+        self.declare_parameter('timeout_sec', 180.0)
+        self.declare_parameter('odom_origin_x', -3.0)
+        self.declare_parameter('odom_origin_y', 0.0)
+        self._use_nav2 = bool(self.get_parameter('use_nav2').value)
         self._timeout = float(self.get_parameter('timeout_sec').value)
+        self._origin_x = float(self.get_parameter('odom_origin_x').value)
+        self._origin_y = float(self.get_parameter('odom_origin_y').value)
         self._group = ReentrantCallbackGroup()
         self._pose: Optional[Tuple[float, float, float]] = None
         self._cmd = self.create_publisher(Twist, 'cmd_vel', 10)
-        self.create_subscription(Odometry, 'odom', self._on_odom, 20)
+        # Gazebo bridge publishes /mobile/odom as RELIABLE; must match or odom never arrives.
+        self.create_subscription(Odometry, 'odom', self._on_odom, 50)
         self._nav_client = ActionClient(
             self, NavigateToPose, 'navigate_to_pose', callback_group=self._group
         )
@@ -44,7 +49,12 @@ class NamedPoseServer(Node):
             cancel_callback=lambda _g: CancelResponse.ACCEPT,
             callback_group=self._group,
         )
-        self.get_logger().info('Named pose server ready')
+        mode = 'navigate_to_pose (Nav2)' if self._use_nav2 else 'pose_servo (cmd_vel)'
+        poses = ', '.join(sorted(NAMED_POSES))
+        self.get_logger().info(
+            f'named_pose_server: use_nav2_actions={self._use_nav2}, mode={mode}, '
+            f'poses=[{poses}]'
+        )
 
     def _on_odom(self, msg: Odometry) -> None:
         p = msg.pose.pose.position
@@ -60,16 +70,22 @@ class NamedPoseServer(Node):
         name = goal_handle.request.pose_name
         result = NavigateToNamedPose.Result()
         try:
-            pose = self._lookup(name)
+            pose = pose_in_odom(self._lookup(name), self._origin_x, self._origin_y)
         except KeyError:
             result.success = False
             result.message = f'unknown pose {name}'
             goal_handle.abort()
             return result
 
-        if self._use_nav2 and self._nav_client.wait_for_server(timeout_sec=0.5):
-            ok, dist = await self._nav2(goal_handle, pose)
+        if self._use_nav2:
+            if not self._nav_client.wait_for_server(timeout_sec=0.5):
+                self.get_logger().error('use_nav2 true but navigate_to_pose server missing')
+                ok, dist = False, 0.0
+            else:
+                self.get_logger().info(f'navigate {name} via Nav2 map goal')
+                ok, dist = await self._nav2(goal_handle, pose)
         else:
+            self.get_logger().info(f'navigate {name} via pose_servo cmd_vel')
             ok, dist = self._servo_to(goal_handle, pose)
 
         result.success = ok
@@ -103,12 +119,18 @@ class NamedPoseServer(Node):
         gx, gy, gyaw = pose['x'], pose['y'], pose['yaw']
         travelled = 0.0
         last = self._pose
+        no_odom_logged = False
         while time.monotonic() - start < self._timeout:
             if goal_handle.is_cancel_requested:
                 self._cmd.publish(Twist())
                 goal_handle.canceled()
                 return False, travelled
             if self._pose is None:
+                if not no_odom_logged and time.monotonic() - start > 3.0:
+                    self.get_logger().warn(
+                        'pose_servo waiting for odom messages on /mobile/odom (no wheel pose yet)'
+                    )
+                    no_odom_logged = True
                 time.sleep(0.05)
                 continue
             twist, done, dist = self._servo.step(*self._pose, gx, gy, gyaw)

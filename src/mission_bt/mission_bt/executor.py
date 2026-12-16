@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import os
-import threading
 import time
 from typing import Dict, Optional
 
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from rclpy.action import ActionClient
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -42,16 +42,42 @@ class BtExecutor(Node):
             xml = f.read()
         self._tree = parse_tree(xml, self._action_map())
         ns = f'/{self._robot}'
-        self._nav = ActionClient(self, NavigateToNamedPose, f'{ns}/navigate_to_named_pose')
-        self._dock = ActionClient(self, DockAtStation, f'{ns}/dock_at_station')
-        self._est = ActionClient(self, EstimatePartPose, '/arm/estimate_part_pose')
-        self._pp = ActionClient(self, PickAndPlace, '/arm/pick_and_place')
-        self._pop = self.create_client(PopOrder, '/mission/pop_order')
-        self._mutex = self.create_client(SetStationBusy, '/mission/set_station_busy')
+        self._timer_group = MutuallyExclusiveCallbackGroup()
+        self._bt_group = ReentrantCallbackGroup()
+        self._nav = ActionClient(
+            self,
+            NavigateToNamedPose,
+            f'{ns}/navigate_to_named_pose',
+            callback_group=self._bt_group,
+        )
+        self._dock = ActionClient(
+            self,
+            DockAtStation,
+            f'{ns}/dock_at_station',
+            callback_group=self._bt_group,
+        )
+        self._est = ActionClient(
+            self,
+            EstimatePartPose,
+            '/arm/estimate_part_pose',
+            callback_group=self._bt_group,
+        )
+        self._pp = ActionClient(
+            self,
+            PickAndPlace,
+            '/arm/pick_and_place',
+            callback_group=self._bt_group,
+        )
+        self._pop = self.create_client(
+            PopOrder, '/mission/pop_order', callback_group=self._bt_group
+        )
+        self._mutex = self.create_client(
+            SetStationBusy, '/mission/set_station_busy', callback_group=self._bt_group
+        )
         self._attach = self.create_publisher(String, '/sim/attach', 10)
         self._results = self.create_publisher(OrderResult, '/mission/order_result', 10)
         self._busy = False
-        self.create_timer(1.0, self._poll)
+        self.create_timer(1.0, self._poll, callback_group=self._timer_group)
         self.get_logger().info(f'BT executor robot={self._robot} tree={tree_file}')
 
     def _action_map(self):
@@ -84,7 +110,8 @@ class BtExecutor(Node):
         if res is None or res.empty:
             self._busy = False
             return
-        threading.Thread(target=self._run_tree, args=(res.order,), daemon=True).start()
+        # Run on the executor thread (not a daemon thread) so action/service futures get spin_once.
+        self._run_tree(res.order)
 
     def _run_tree(self, order: Order) -> None:
         self.get_logger().info(f'ProcessOrder {order.order_id} part={order.part_id}')
@@ -112,11 +139,20 @@ class BtExecutor(Node):
         self._busy = False
 
     def _wait_future(self, future, timeout: float):
-        event = threading.Event()
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(timeout):
-            return None
-        return future.result()
+        """Block until future completes.
+
+        Do not call spin_once here: this node runs under MultiThreadedExecutor and
+        nested spinning corrupts action-client wait sets.
+        """
+        deadline = time.monotonic() + timeout
+        while rclpy.ok() and time.monotonic() < deadline:
+            if future.done():
+                try:
+                    return future.result()
+                except Exception:
+                    return None
+            time.sleep(0.05)
+        return None
 
     def _call_action(self, client, goal, timeout=120.0):
         if not client.wait_for_server(timeout_sec=5.0):
@@ -133,8 +169,18 @@ class BtExecutor(Node):
         goal = NavigateToNamedPose.Goal()
         goal.pose_name = attrs.get('pose_name', 'staging')
         goal.robot_id = self._robot
+        pose = goal.pose_name
+        self.get_logger().info(f'NavigateToNamedPose -> {pose}')
         wrapped = self._call_action(self._nav, goal)
-        if wrapped is None or not wrapped.result.success:
+        if wrapped is None:
+            bb['failure_code'] = 'navigate_failed'
+            self.get_logger().error(f'navigate_to_named_pose({pose}) unreachable or timed out')
+            return Status.FAILURE
+        if not wrapped.result.success:
+            bb['failure_code'] = 'navigate_failed'
+            self.get_logger().error(
+                f'navigate_to_named_pose({pose}) failed: {wrapped.result.message}'
+            )
             return Status.FAILURE
         return Status.SUCCESS
 

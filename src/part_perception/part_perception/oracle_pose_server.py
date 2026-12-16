@@ -11,6 +11,13 @@ from tf2_ros import Buffer, TransformListener
 from mission_interfaces.action import EstimatePartPose
 
 
+def _normalize_part_id(part_id: str) -> str:
+    name = part_id.split('/')[-1]
+    if name.startswith('part_') or name.startswith('part'):
+        return name
+    return f'part_{name}'
+
+
 class OraclePoseServer(Node):
     def __init__(self) -> None:
         super().__init__('oracle_pose_server')
@@ -25,17 +32,21 @@ class OraclePoseServer(Node):
         )
         self.get_logger().info('Oracle pose server on estimate_part_pose')
 
-    def _frame(self, part_id: str) -> str:
-        if part_id.startswith('part'):
-            return part_id if part_id.startswith('part_') else part_id
-        return f'part_{part_id}'
-
     def _execute(self, goal_handle):
         result = EstimatePartPose.Result()
-        frame = self._frame(goal_handle.request.part_id)
-        try:
-            t = self._tf.lookup_transform('world', frame, rclpy.time.Time())
-        except Exception as exc:
+        part = _normalize_part_id(goal_handle.request.part_id)
+        # Prefer Gazebo pose (actual); estimate frame can lag behind attach teleports.
+        frames = [f'{part}_actual', part]
+        t = None
+        err = ''
+        for frame in frames:
+            try:
+                t = self._tf.lookup_transform('world', frame, rclpy.time.Time())
+                break
+            except Exception as exc:
+                err = str(exc)
+        if t is None:
+            exc = err or 'no frame'
             result.success = False
             result.failure_code = f'tf: {exc}'
             goal_handle.abort()

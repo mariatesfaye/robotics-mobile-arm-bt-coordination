@@ -17,6 +17,7 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformBroadcaster, TransformListener
 
 from sim_cell.cell_layout import SHELF_SLOTS
+from sim_cell.oracle_frames import normalize_part_id
 
 
 def _identity() -> Tuple[float, float, float, float, float, float, float]:
@@ -80,7 +81,7 @@ class PartAttacher(Node):
             t = TransformStamped()
             t.header.stamp = now
             t.header.frame_id = parent
-            t.child_frame_id = part if part.startswith('part_') else f'part_{part}'
+            t.child_frame_id = normalize_part_id(part)
             ox, oy, oz, qx, qy, qz, qw = offset
             t.transform.translation.x = ox
             t.transform.translation.y = oy
@@ -90,6 +91,26 @@ class PartAttacher(Node):
             t.transform.rotation.z = qz
             t.transform.rotation.w = qw
             self._tf.sendTransform(t)
+            if parent != 'world':
+                try:
+                    parent_in_world = self._tf_buffer.lookup_transform(
+                        'world', parent, rclpy.time.Time()
+                    )
+                    wt = TransformStamped()
+                    wt.header.stamp = now
+                    wt.header.frame_id = 'world'
+                    wt.child_frame_id = normalize_part_id(part)
+                    # world->part = world->parent * parent->part (offset only in parent frame)
+                    px = parent_in_world.transform.translation.x + ox
+                    py = parent_in_world.transform.translation.y + oy
+                    pz = parent_in_world.transform.translation.z + oz
+                    wt.transform.translation.x = px
+                    wt.transform.translation.y = py
+                    wt.transform.translation.z = pz
+                    wt.transform.rotation = parent_in_world.transform.rotation
+                    self._tf.sendTransform(wt)
+                except Exception:
+                    pass
             if parent not in ('world',):
                 try:
                     world = self._tf_buffer.lookup_transform('world', t.child_frame_id, rclpy.time.Time())

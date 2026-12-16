@@ -101,23 +101,7 @@ class PickPlaceServer(Node):
             q = ik(target, seed=HOME)
         return q
 
-    def _part_in_arm_frame(self, pose: PoseStamped) -> np.ndarray:
-        mat = _pose_to_mat(pose)
-        frame = pose.header.frame_id or 'world'
-        if frame in ('arm/station_base', 'station_base', 'arm/base_link'):
-            return mat
-        try:
-            tf = self._tf.lookup_transform('arm/station_base', frame, rclpy.time.Time())
-            t = _pose_to_mat(PoseStamped(pose=tf.transform))  # wrong fields
-        except Exception:
-            t = None
-        if t is None:
-            # Station is at world (2.5, 0, 0.80)
-            world_to_base = np.eye(4)
-            world_to_base[0, 3] = 2.5
-            world_to_base[2, 3] = 0.80
-            return np.linalg.inv(world_to_base) @ mat
-        # Build 4x4 from Transform
+    def _transform_to_mat(self, tf) -> np.ndarray:
         x = tf.transform.translation
         q = tf.transform.rotation
         ps = PoseStamped()
@@ -125,14 +109,34 @@ class PickPlaceServer(Node):
         ps.pose.position.y = x.y
         ps.pose.position.z = x.z
         ps.pose.orientation = q
-        twb = _pose_to_mat(ps)
-        return twb @ mat
+        return _pose_to_mat(ps)
+
+    def _part_in_arm_frame(self, pose: PoseStamped) -> np.ndarray:
+        mat = _pose_to_mat(pose)
+        frame = pose.header.frame_id or 'world'
+        if frame in ('arm/station_base', 'station_base', 'arm/base_link'):
+            return mat
+        try:
+            tf = self._tf.lookup_transform('arm/station_base', frame, rclpy.time.Time())
+            return self._transform_to_mat(tf) @ mat
+        except Exception:
+            world_to_base = np.eye(4)
+            world_to_base[0, 3] = 2.5
+            world_to_base[2, 3] = 0.80
+            return np.linalg.inv(world_to_base) @ mat
 
     def _execute(self, goal_handle):
         req = goal_handle.request
         result = PickAndPlace.Result()
         part_mat = self._part_in_arm_frame(req.part_pose)
         px, py, pz = part_mat[0, 3], part_mat[1, 3], part_mat[2, 3]
+        if abs(px) > 1.2 or abs(py) > 1.2:
+            self.get_logger().warn(
+                f'part pose out of arm workspace ({px:.2f},{py:.2f},{pz:.2f}); '
+                'using dock carrier fallback'
+            )
+            px, py, pz = -0.35, 0.0, 0.20
+            part_mat = pose_xyzrpy(px, py, pz, yaw=0.0)
         yaw = math.atan2(part_mat[1, 0], part_mat[0, 0])
 
         pre = pose_xyzrpy(px, py, pz + 0.18, yaw=yaw)

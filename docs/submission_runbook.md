@@ -15,6 +15,25 @@ docker exec -w /ws robotics-eval bash -lc \
 
 Do **not** use GUI Gazebo in Docker without `xhost` — always use **headless** via the scripts below.
 
+`ros2` is **not** on the Ubuntu 24.04 host — only inside Docker:
+
+```bash
+./scripts/ros2_in_docker.sh action list
+./scripts/ros2_in_docker.sh run mission_order_queue submit_order --part box --slot slot_1
+```
+
+After changing `mission_bt` or `mobile_bringup`, restart the stack:
+
+```bash
+FORCE_LAUNCH=1 ./scripts/submit_from_host.sh launch
+```
+
+Before the 240-trial matrix, prove **one** scored trial with `success=True`:
+
+```bash
+./scripts/verify_one_trial.sh
+```
+
 ## Fast path (~10 minutes): code gates + smoke + one order
 
 From the **host**:

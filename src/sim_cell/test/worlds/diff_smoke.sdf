@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="diff_smoke">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="libignition-gazebo-physics-system.so"
+            name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="libignition-gazebo-user-commands-system.so"
+            name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="libignition-gazebo-scene-broadcaster-system.so"
+            name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>file:///ws/install/sim_cell/share/sim_cell/models/mobile/model.sdf</uri>
+      <name>mobile_test</name>
+      <pose>0 0 0.15 0 0 0</pose>
+    </include>
+  </world>
+</sdf>

@@ -21,10 +21,19 @@ ensure_container() {
 
 run_in_container() {
   ensure_container
-  docker exec -w /ws "$CONTAINER" bash -lc "chmod +x scripts/*.sh && ./scripts/submit.sh $*"
+  docker exec -e "FORCE_LAUNCH=${FORCE_LAUNCH:-0}" -w /ws "$CONTAINER" \
+    bash -lc "chmod +x scripts/*.sh && ./scripts/submit.sh $*"
+}
+
+stop_in_container() {
+  ensure_container
+  docker exec -w /ws "$CONTAINER" bash -lc './scripts/stop_stack.sh'
 }
 
 case "$STEP" in
+  stop)
+    stop_in_container
+    ;;
   shell)
     ensure_container
     docker exec -it -w /ws "$CONTAINER" bash
