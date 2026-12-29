@@ -98,9 +98,13 @@ int main(int argc, char** argv)
   const char* actions[] = {
       "NavigateToNamedPose", "LoadPartAtBin", "DockAtStation", "EstimatePose",
       "PickAndPlace",        "LogFault",      "RedockOrRefreshPose",
-      "ReportOrderComplete"};
+      "ReportOrderComplete", "AcquireStation", "ReleaseStation"};
   for (const char* id : actions) {
-    factory.registerSimpleAction(id, dummy_success);
+    BT::PortsList ports;
+    if (std::string(id) == "NavigateToNamedPose") {
+      ports = {BT::InputPort<std::string>("pose_name")};
+    }
+    factory.registerSimpleAction(id, dummy_success, ports);
   }
 
   try {

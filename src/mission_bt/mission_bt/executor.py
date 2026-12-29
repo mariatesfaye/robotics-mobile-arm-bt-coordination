@@ -12,7 +12,6 @@ from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from std_msgs.msg import String
 
 from mission_bt.engine import Status, parse_tree
 from mission_interfaces.action import (
@@ -22,7 +21,7 @@ from mission_interfaces.action import (
     PickAndPlace,
 )
 from mission_interfaces.msg import Order, OrderResult
-from mission_interfaces.srv import PopOrder, SetStationBusy
+from mission_interfaces.srv import LoadPart, PopOrder, SetStationBusy
 
 
 class BtExecutor(Node):
@@ -74,7 +73,9 @@ class BtExecutor(Node):
         self._mutex = self.create_client(
             SetStationBusy, '/mission/set_station_busy', callback_group=self._bt_group
         )
-        self._attach = self.create_publisher(String, '/sim/attach', 10)
+        self._load = self.create_client(
+            LoadPart, '/sim/load_part', callback_group=self._bt_group
+        )
         self._results = self.create_publisher(OrderResult, '/mission/order_result', 10)
         self._busy = False
         self.create_timer(1.0, self._poll, callback_group=self._timer_group)
@@ -120,6 +121,8 @@ class BtExecutor(Node):
             'grasp_attempts': 0,
             'dock_attempts': 0,
             'part_pose': None,
+            'grasp_pose': None,
+            'holds_station': False,
             'success': False,
             'failure_code': '',
             'dock_error': 0.0,
@@ -135,6 +138,8 @@ class BtExecutor(Node):
             bb['success'] = False
             bb['failure_code'] = f'exception:{exc}'
             self.get_logger().error(str(exc))
+        if bb['holds_station']:
+            self._act_release(bb)  # safety net: never leave the station locked
         self._publish_result(bb)
         self._busy = False
 
@@ -154,8 +159,9 @@ class BtExecutor(Node):
             time.sleep(0.05)
         return None
 
-    def _call_action(self, client, goal, timeout=120.0):
-        if not client.wait_for_server(timeout_sec=5.0):
+    def _call_action(self, client, goal, timeout=900.0):
+        # Wall-clock guard only. The action servers have their own simulation-time limits.
+        if not client.wait_for_server(timeout_sec=60.0):
             return None
         send = client.send_goal_async(goal)
         gh = self._wait_future(send, timeout)
@@ -184,14 +190,17 @@ class BtExecutor(Node):
             return Status.FAILURE
         return Status.SUCCESS
 
-    def _act_dock(self, bb: Dict) -> Status:
-        bb['dock_attempts'] = int(bb.get('dock_attempts', 0)) + 1
+    def _dock_goal(self) -> DockAtStation.Goal:
         goal = DockAtStation.Goal()
         goal.robot_id = self._robot
         goal.offset_x = float(self.get_parameter('dock_offset_x').value)
         goal.offset_y = float(self.get_parameter('dock_offset_y').value)
         goal.offset_yaw = float(self.get_parameter('dock_offset_yaw').value)
-        wrapped = self._call_action(self._dock, goal)
+        return goal
+
+    def _act_dock(self, bb: Dict) -> Status:
+        bb['dock_attempts'] = int(bb.get('dock_attempts', 0)) + 1
+        wrapped = self._call_action(self._dock, self._dock_goal())
         if wrapped is None:
             bb['failure_code'] = 'dock_error'
             return Status.FAILURE
@@ -210,6 +219,7 @@ class BtExecutor(Node):
             bb['failure_code'] = 'estimate_failed'
             return Status.FAILURE
         bb['part_pose'] = wrapped.result.pose
+        bb['grasp_pose'] = wrapped.result.grasp_pose
         return Status.SUCCESS
 
     def _act_pick(self, bb: Dict) -> Status:
@@ -220,6 +230,7 @@ class BtExecutor(Node):
         goal.shelf_slot = order.shelf_slot
         if bb.get('part_pose') is not None:
             goal.part_pose = bb['part_pose']
+            goal.grasp_pose = bb['grasp_pose']
         wrapped = self._call_action(self._pp, goal)
         if wrapped is None or not wrapped.result.success:
             bb['failure_code'] = (
@@ -231,8 +242,13 @@ class BtExecutor(Node):
 
     def _act_load(self, bb: Dict) -> Status:
         order: Order = bb['order']
-        self._attach.publish(String(data=f'{order.part_id},{self._robot}'))
-        time.sleep(0.2)
+        res = None
+        if self._load.wait_for_service(timeout_sec=30.0):
+            req = LoadPart.Request(part_id=order.part_id, robot_id=self._robot)
+            res = self._wait_future(self._load.call_async(req), 60.0)
+        if res is None or not res.success:
+            bb['failure_code'] = 'load_failed'
+            return Status.FAILURE
         return Status.SUCCESS
 
     def _act_log_fault(self, bb: Dict) -> Status:
@@ -244,9 +260,7 @@ class BtExecutor(Node):
 
     def _act_redock(self, bb: Dict) -> Status:
         # Recovery helper: try a dock, then AlwaysFailure forces Retry.
-        goal = DockAtStation.Goal()
-        goal.robot_id = self._robot
-        self._call_action(self._dock, goal, timeout=60.0)
+        self._call_action(self._dock, self._dock_goal())
         return Status.SUCCESS
 
     def _act_report(self, bb: Dict) -> Status:
@@ -255,8 +269,9 @@ class BtExecutor(Node):
         return Status.SUCCESS
 
     def _act_acquire(self, bb: Dict) -> Status:
-        deadline = time.monotonic() + 60.0
-        while time.monotonic() < deadline:
+        # The other robot may need its whole recovery budget first.
+        deadline = time.monotonic() + 1800.0
+        while rclpy.ok() and time.monotonic() < deadline:
             if not self._mutex.wait_for_service(timeout_sec=0.5):
                 time.sleep(0.2)
                 continue
@@ -266,11 +281,15 @@ class BtExecutor(Node):
             fut = self._mutex.call_async(req)
             res = self._wait_future(fut, 2.0)
             if res is not None and res.granted:
+                bb['holds_station'] = True
                 return Status.SUCCESS
             time.sleep(0.4)
+        self._act_release(bb)  # also leaves the waiting line
+        bb['failure_code'] = 'station_busy'
         return Status.FAILURE
 
     def _act_release(self, bb: Dict) -> Status:
+        bb['holds_station'] = False
         req = SetStationBusy.Request()
         req.busy = False
         req.robot_id = self._robot

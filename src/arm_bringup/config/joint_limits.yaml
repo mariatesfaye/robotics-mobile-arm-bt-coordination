@@ -1,0 +1,8 @@
+# Universal Robots publishes no acceleration limits; these keep the motion smooth.
+joint_limits:
+  arm/shoulder_pan_joint: {has_velocity_limits: true, max_velocity: 3.14, has_acceleration_limits: true, max_acceleration: 5.0}
+  arm/shoulder_lift_joint: {has_velocity_limits: true, max_velocity: 3.14, has_acceleration_limits: true, max_acceleration: 5.0}
+  arm/elbow_joint: {has_velocity_limits: true, max_velocity: 3.14, has_acceleration_limits: true, max_acceleration: 5.0}
+  arm/wrist_1_joint: {has_velocity_limits: true, max_velocity: 3.14, has_acceleration_limits: true, max_acceleration: 8.0}
+  arm/wrist_2_joint: {has_velocity_limits: true, max_velocity: 3.14, has_acceleration_limits: true, max_acceleration: 8.0}
+  arm/wrist_3_joint: {has_velocity_limits: true, max_velocity: 3.14, has_acceleration_limits: true, max_acceleration: 8.0}

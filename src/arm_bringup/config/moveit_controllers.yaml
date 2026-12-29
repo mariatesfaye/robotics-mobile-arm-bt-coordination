@@ -1,0 +1,19 @@
+controller_names:
+  - joint_trajectory_controller
+  - gripper_controller
+joint_trajectory_controller:
+  action_ns: follow_joint_trajectory
+  type: FollowJointTrajectory
+  default: true
+  joints:
+    - arm/shoulder_pan_joint
+    - arm/shoulder_lift_joint
+    - arm/elbow_joint
+    - arm/wrist_1_joint
+    - arm/wrist_2_joint
+    - arm/wrist_3_joint
+gripper_controller:
+  action_ns: follow_joint_trajectory
+  type: FollowJointTrajectory
+  default: true
+  joints: [arm/left_finger_joint, arm/right_finger_joint]

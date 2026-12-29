@@ -1,16 +1,11 @@
-"""Diff-drive pose servo used when Nav2 is down, and as the inner loop
-for dock fine-alignment.
-"""
+"""Diff-drive pose servo: the inner loop for dock fine-alignment."""
 
 from __future__ import annotations
 
 import math
-from typing import Optional, Tuple
+from typing import Tuple
 
-import rclpy
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry
-from rclpy.node import Node
 
 
 def yaw_from_quat(z: float, w: float) -> float:
@@ -70,43 +65,3 @@ class PoseServo:
             twist.angular.z = max(-self.ang_cap, min(self.ang_cap, self.ang_gain * y_err))
             return twist, False, dist
         return twist, True, dist
-
-
-class SimplePoseController(Node):
-    """Standalone node: subscribe goal pose stamped on ~/goal, drive cmd_vel."""
-
-    def __init__(self) -> None:
-        super().__init__('simple_pose_controller')
-        self._servo = PoseServo()
-        self._pose: Optional[Tuple[float, float, float]] = None
-        self._goal: Optional[Tuple[float, float, float]] = None
-        self._pub = self.create_publisher(Twist, 'cmd_vel', 10)
-        self.create_subscription(Odometry, 'odom', self._on_odom, 20)
-        self.create_timer(0.05, self._tick)
-
-    def _on_odom(self, msg: Odometry) -> None:
-        p = msg.pose.pose.position
-        q = msg.pose.pose.orientation
-        self._pose = (p.x, p.y, yaw_from_quat(q.z, q.w))
-
-    def set_goal(self, x: float, y: float, yaw: float) -> None:
-        self._goal = (x, y, yaw)
-
-    def _tick(self) -> None:
-        if self._pose is None or self._goal is None:
-            return
-        twist, done, _ = self._servo.step(*self._pose, *self._goal)
-        self._pub.publish(twist)
-        if done:
-            self._goal = None
-
-
-def main(args=None) -> None:
-    rclpy.init(args=args)
-    node = SimplePoseController()
-    try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        pass
-    node.destroy_node()
-    rclpy.shutdown()

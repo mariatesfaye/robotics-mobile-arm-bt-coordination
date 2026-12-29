@@ -1,18 +1,25 @@
-"""Paired 240-trial matrix. No ROS imports so host pytest can import it."""
+"""Paired 300-trial matrix. No ROS imports so host pytest can import it."""
 
 from __future__ import annotations
 
 import csv
+import io
 import math
 import os
+import random
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Iterable, List, Optional, Sequence
 
-CONDITIONS = ('nominal', 'offset_dock', 'unseen_part', 'injected_fault')
+CONDITIONS = ('nominal', 'offset_dock', 'unseen_part', 'injected_fault', 'obstacles')
+# Same trials as nominal, with a crate and a walking person that are not on the map.
+# The simulator has to be started with obstacles:=true for these.
+OBSTACLES = 'obstacles'
 MODES = ('baseline', 'system')
 CELL_SIZE = 30
-WATCHDOG_SEC = 360.0
+WATCHDOG_SEC = 600.0  # simulation time
+PLACEMENT_TOLERANCE_M = 0.05
 EXPECTED_CYCLE_SEC = 180.0
 INFRA_CODES = (
     'sim_crash',
@@ -26,10 +33,15 @@ SYSTEM_CODES = (
     'grasp_slip',
     'planning_failure',
     'dock_error',
+    'dock_blocked',
     'retry_budget',
     'estimate_failed',
     'tree_failure',
     'injected_dock_fail',
+    'misplaced',
+    'unreachable',
+    'navigate_failed',
+    'load_failed',
 )
 
 TUNING_PARTS = ('box', 'cylinder')
@@ -61,6 +73,30 @@ def offset_for(trial_index: int, condition: str):
     dy = sign_y * (0.10 + 0.05 * (1.0 - rng_u))
     yaw = (0.05 if trial_index % 2 == 0 else -0.05)  # ~3 deg
     return dx, dy, yaw
+
+
+def load_for(trial_index: int):
+    """Where the part lands on the tray (dx, dy, dyaw). Paired across modes."""
+    rng = random.Random(seed_for(trial_index))
+    return rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), rng.uniform(-0.5, 0.5)
+
+
+def yaw_error(part_id: str, raw: float) -> float:
+    """Absolute yaw error, respecting the part's symmetry."""
+    if 'cylinder' in part_id:
+        return 0.0
+    period = math.pi if 'box' in part_id else 2.0 * math.pi
+    return abs((raw + period / 2) % period - period / 2)
+
+
+def delivered(robot_success: bool, placement_error: Optional[float], height: Optional[float]) -> bool:
+    """An order counts only if the part really rests on the board at its slot."""
+    return (
+        bool(robot_success)
+        and placement_error is not None
+        and placement_error <= PLACEMENT_TOLERANCE_M
+        and -0.01 < height < 0.10
+    )
 
 
 def matrix() -> List[dict]:
@@ -141,16 +177,26 @@ class TrialRecord:
     dock_attempts: int
     flake: bool
     cycle_time: float = 0.0
+    person_min_m: float = math.nan
 
 
 def append_csv(path: str, row: dict, fieldnames: Sequence[str]) -> None:
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    exists = os.path.isfile(path)
-    with open(path, 'a', newline='', encoding='utf-8') as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames)
-        if not exists:
-            w.writeheader()
-        w.writerow({k: row.get(k, '') for k in fieldnames})
+    text = io.StringIO()
+    w = csv.DictWriter(text, fieldnames=fieldnames)
+    if not os.path.isfile(path):
+        w.writeheader()
+    w.writerow({k: row.get(k, '') for k in fieldnames})
+    for attempt in range(5):
+        try:  # opening a file on a mounted Windows folder can fail for a moment
+            f = open(path, 'a', newline='', encoding='utf-8')
+            break
+        except OSError:
+            if attempt == 4:
+                raise
+            time.sleep(1.0)
+    with f:
+        f.write(text.getvalue())
 
 
 TRIAL_FIELDS = [
@@ -172,6 +218,7 @@ TRIAL_FIELDS = [
     'dock_attempts',
     'flake',
     'cycle_time',
+    'person_min_m',  # closest the robot came to the person, centre to centre
 ]
 
 FLAKE_FIELDS = ['seed', 'condition', 'mode', 'reason', 'timestamp']

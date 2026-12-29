@@ -14,6 +14,12 @@
   <depend>tf2_msgs</depend>
   <depend>robot_state_publisher</depend>
   <depend>xacro</depend>
+  <depend>ros_gz_interfaces</depend>
+  <depend>std_srvs</depend>
+  <depend>visualization_msgs</depend>
+  <exec_depend>topic_tools</exec_depend>
+  <depend>mission_interfaces</depend>
+  <exec_depend>ur_description</exec_depend>
   <exec_depend>robot_descriptions</exec_depend>
   <export>
     <build_type>ament_python</build_type>

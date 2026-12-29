@@ -7,6 +7,7 @@ services:
     network_mode: host
     ipc: host
     privileged: true
+    init: true  # cleans up finished simulator processes
     shm_size: "2gb"
     stdin_open: true
     tty: true

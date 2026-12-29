@@ -1,33 +1,69 @@
+import math
+
 import numpy as np
+import pytest
 
-from part_perception.pca_pose import depth_to_points, fit_pca_pose
+from part_perception.pca_pose import depth_to_points, find_grasp, fit_pca_pose, segment_part
 
-
-def test_pca_on_box_cluster():
-    rng = np.random.default_rng(0)
-    pts = rng.uniform([-0.04, -0.03, -0.025], [0.04, 0.03, 0.025], size=(200, 3))
-    pts += np.array([0.5, 0.1, 0.8])
-    fitted = fit_pca_pose(pts)
-    assert fitted is not None
-    xyz, rot, conf = fitted
-    assert np.allclose(xyz, [0.5, 0.1, 0.8], atol=0.02)
-    assert abs(np.linalg.det(rot) - 1.0) < 0.05
-    assert conf > 0.1
+TRAY = 0.30
+XR, YR = (1.55, 2.35), (-0.4, 0.4)
 
 
-def test_unseen_l_bracket_uses_same_pca():
-    """l_bracket is two boxes; pipeline is still generic PCA, no extra model."""
-    rng = np.random.default_rng(1)
-    a = rng.uniform([-0.05, -0.02, -0.02], [0.05, 0.02, 0.02], size=(120, 3))
-    b = rng.uniform([-0.02, 0.0, -0.02], [0.02, 0.12, 0.02], size=(120, 3))
-    fitted = fit_pca_pose(np.vstack([a, b]))
-    assert fitted is not None
+def _solid(boxes, x, y, yaw, height, n=6000, seed=0):
+    """Surface-like samples of a flat part made of boxes (cx, cy, sx, sy)."""
+    rng = np.random.default_rng(seed)
+    pts = np.vstack(
+        [rng.uniform([cx - sx / 2, cy - sy / 2], [cx + sx / 2, cy + sy / 2], (n, 2)) for cx, cy, sx, sy in boxes]
+    )
+    c, s = math.cos(yaw), math.sin(yaw)
+    out = pts @ np.array([[c, s], [-s, c]]) + [x, y]
+    return np.column_stack([out, rng.uniform(TRAY, TRAY + height, len(out))])
 
 
-def test_depth_to_points_filters():
+BOX = [(0, 0, 0.08, 0.06)]
+BRACKET = [(0.03, 0, 0.10, 0.04), (-0.03, 0.04, 0.04, 0.12)]
+
+
+def _scene(part):
+    rng = np.random.default_rng(9)
+    tray = np.column_stack([rng.uniform(1.8, 2.1, 5000), rng.uniform(-0.15, 0.15, 5000), np.full(5000, TRAY)])
+    return np.vstack([tray, part])
+
+
+@pytest.mark.parametrize('yaw', [-0.6, 0.0, 0.3, 1.2])
+def test_box_pose_ignores_the_tray(yaw):
+    seg = segment_part(_scene(_solid(BOX, 1.97, 0.05, yaw, 0.05)), TRAY, XR, YR)
+    xyz, rot, _ = fit_pca_pose(seg)
+    assert np.allclose(xyz[:2], [1.97, 0.05], atol=0.003)
+    err = math.atan2(rot[1, 0], rot[0, 0]) - yaw
+    assert abs((err + math.pi / 2) % math.pi - math.pi / 2) < 0.12
+
+
+def test_box_grasp_closes_on_the_short_side():
+    seg = segment_part(_scene(_solid(BOX, 1.97, 0.05, 0.3, 0.05)), TRAY, XR, YR)
+    xyz, rot, _ = fit_pca_pose(seg)
+    x, y, yaw, width = find_grasp(seg, xyz, math.atan2(rot[1, 0], rot[0, 0]))
+    assert width < 0.072
+    assert math.hypot(x - 1.97, y - 0.05) < 0.01
+    assert abs((yaw - 0.3 + math.pi / 2) % math.pi - math.pi / 2) < 0.15
+
+
+def test_unseen_l_bracket_gets_a_real_grasp():
+    """Same generic pipeline: the fingers must land on one leg, not across the L."""
+    seg = segment_part(_scene(_solid(BRACKET, 1.95, 0.0, 0.0, 0.04)), TRAY, XR, YR)
+    xyz, rot, _ = fit_pca_pose(seg)
+    grasp = find_grasp(seg, xyz, math.atan2(rot[1, 0], rot[0, 0]))
+    assert grasp is not None
+    assert grasp[3] < 0.055
+
+
+def test_empty_tray_is_not_a_part():
+    assert segment_part(_scene(np.empty((0, 3))), TRAY, XR, YR) is None
+
+
+def test_depth_to_points_filters_infinite_and_far():
     depth = np.full((8, 8), 1.0)
-    depth[0, 0] = 0.01
-    depth[1, 1] = 9.0
-    pts = depth_to_points(depth, fx=100, fy=100, cx=4, cy=4, stride=1)
-    assert len(pts) < 64
-    assert (pts[:, 2] > 0.2).all()
+    depth[0, 0], depth[1, 1], depth[2, 2] = 0.01, 9.0, np.inf
+    pts = depth_to_points(depth, fx=100, fy=100, cx=4, cy=4)
+    assert len(pts) == 61
+    assert np.allclose(pts[:, 2], 1.0)

@@ -93,7 +93,10 @@ class ActionProxies(Node):
             goal_handle.abort()
         return result
 
-    def _wait(self, future, timeout: float = 120.0):
+    def _wait(self, future, timeout: float = 900.0):
+        """Wall-clock guard against a dead server only. The internal servers have their own
+        limits. A short limit here gave up on a working arm when the simulation ran slowly.
+        """
         event = Event()
         future.add_done_callback(lambda _f: event.set())
         if not event.wait(timeout):

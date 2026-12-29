@@ -1,3 +1,4 @@
+# The @...@ values are replaced per robot by mobile.launch.py.
 amcl:
   ros__parameters:
     use_sim_time: true
@@ -6,17 +7,20 @@ amcl:
     alpha3: 0.2
     alpha4: 0.2
     alpha5: 0.2
-    base_frame_id: "mobile/base_link"
-    odom_frame_id: "odom"
+    base_frame_id: "@NS@/base_link"
+    odom_frame_id: "@NS@/odom"
     global_frame_id: "map"
     scan_topic: scan
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     tf_broadcast: true
+    update_min_d: 0.05
+    update_min_a: 0.05
+    transform_tolerance: 0.5
     set_initial_pose: true
     initial_pose:
-      x: -3.0
-      y: 0.0
-      yaw: 0.0
+      x: @X@
+      y: @Y@
+      yaw: @YAW@
     min_particles: 200
     max_particles: 2000
     laser_model_type: "likelihood_field"
@@ -25,36 +29,18 @@ bt_navigator:
   ros__parameters:
     use_sim_time: true
     global_frame: map
-    robot_base_frame: mobile/base_link
-    odom_topic: odom
-    default_nav_to_pose_bt_xml: ""
-    plugin_lib_names:
-      - nav2_compute_path_to_pose_action_bt_node
-      - nav2_follow_path_action_bt_node
-      - nav2_spin_action_bt_node
-      - nav2_wait_action_bt_node
-      - nav2_clear_costmap_service_bt_node
-      - nav2_is_stuck_condition_bt_node
-      - nav2_goal_reached_condition_bt_node
-      - nav2_initial_pose_received_condition_bt_node
-      - nav2_reinitialize_global_localization_service_bt_node
-      - nav2_rate_controller_bt_node
-      - nav2_distance_controller_bt_node
-      - nav2_speed_controller_bt_node
-      - nav2_truncate_path_action_bt_node
-      - nav2_goal_updater_node_bt_node
-      - nav2_recovery_node_bt_node
-      - nav2_pipeline_sequence_bt_node
-      - nav2_round_robin_node_bt_node
-      - nav2_transform_available_condition_bt_node
-      - nav2_time_expired_condition_bt_node
-      - nav2_distance_traveled_condition_bt_node
-      - nav2_navigate_to_pose_action_bt_node
+    robot_base_frame: @NS@/base_link
+    odom_topic: odometry/filtered
+    # Humble defaults (10 ms loop, 20 ms acknowledge) are too tight for a busy CPU. These
+    # are real milliseconds; 500 once made a drive fail while the computer was overloaded.
+    bt_loop_duration: 50
+    default_server_timeout: 3000
+    wait_for_service_timeout: 5000
 
 controller_server:
   ros__parameters:
     use_sim_time: true
-    controller_frequency: 20.0
+    controller_frequency: 10.0
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
     min_theta_velocity_threshold: 0.001
@@ -63,27 +49,27 @@ controller_server:
     controller_plugins: ["FollowPath"]
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.5
-      movement_time_allowance: 10.0
+      required_movement_radius: 0.2
+      movement_time_allowance: 15.0
     general_goal_checker:
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.15
+      xy_goal_tolerance: @GOAL_TOLERANCE@
       yaw_goal_tolerance: 0.15
       stateful: true
     FollowPath:
       plugin: "dwb_core::DWBLocalPlanner"
       min_vel_x: 0.0
       min_vel_y: 0.0
-      max_vel_x: 0.4
+      max_vel_x: 0.5
       max_vel_y: 0.0
       max_vel_theta: 1.0
       min_speed_xy: 0.0
-      max_speed_xy: 0.4
+      max_speed_xy: 0.5
       min_speed_theta: 0.0
-      acc_lim_x: 1.5
+      acc_lim_x: 1.0
       acc_lim_y: 0.0
       acc_lim_theta: 2.0
-      decel_lim_x: -1.5
+      decel_lim_x: -1.0
       decel_lim_y: 0.0
       decel_lim_theta: -2.0
       vx_samples: 20
@@ -92,8 +78,8 @@ controller_server:
       sim_time: 1.7
       linear_granularity: 0.05
       angular_granularity: 0.025
-      transform_tolerance: 0.2
-      xy_goal_tolerance: 0.15
+      transform_tolerance: 0.5
+      xy_goal_tolerance: @GOAL_TOLERANCE@
       trans_stopped_velocity: 0.1
       short_circuit_trajectory_evaluation: true
       stateful: true
@@ -114,28 +100,35 @@ local_costmap:
   local_costmap:
     ros__parameters:
       use_sim_time: true
-      global_frame: odom
-      robot_base_frame: mobile/base_link
+      global_frame: @NS@/odom
+      robot_base_frame: @NS@/base_link
       update_frequency: 5.0
       publish_frequency: 2.0
       rolling_window: true
       width: 3
       height: 3
       resolution: 0.05
-      robot_radius: 0.22
+      robot_radius: @RADIUS@
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
-        observation_sources: scan
+        observation_sources: @SOURCES@
+        peers:  # other mobile robots, see peer_obstacles.py
+          topic: /@NS@/peers
+          obstacle_max_range: 20.0  # measured from the map origin, not from the robot
+          max_obstacle_height: 2.0
+          clearing: false
+          marking: true
+          data_type: "PointCloud2"
         scan:
-          topic: scan
+          topic: /@NS@/scan  # a relative name would end up in the costmap's own namespace
           max_obstacle_height: 2.0
           clearing: true
           marking: true
           data_type: "LaserScan"
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.35
+        inflation_radius: @LOCAL_INFLATION@
         cost_scaling_factor: 3.0
 
 global_costmap:
@@ -143,11 +136,11 @@ global_costmap:
     ros__parameters:
       use_sim_time: true
       global_frame: map
-      robot_base_frame: mobile/base_link
+      robot_base_frame: @NS@/base_link
       update_frequency: 1.0
       publish_frequency: 1.0
       resolution: 0.05
-      robot_radius: 0.22
+      robot_radius: @RADIUS@
       track_unknown_space: false
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       static_layer:
@@ -155,16 +148,23 @@ global_costmap:
         map_subscribe_transient_local: true
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
-        observation_sources: scan
+        observation_sources: @SOURCES@
+        peers:  # other mobile robots, see peer_obstacles.py
+          topic: /@NS@/peers
+          obstacle_max_range: 20.0  # measured from the map origin, not from the robot
+          max_obstacle_height: 2.0
+          clearing: false
+          marking: true
+          data_type: "PointCloud2"
         scan:
-          topic: scan
+          topic: /@NS@/scan  # a relative name would end up in the costmap's own namespace
           max_obstacle_height: 2.0
           clearing: true
           marking: true
           data_type: "LaserScan"
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.4
+        inflation_radius: @GLOBAL_INFLATION@
         cost_scaling_factor: 3.0
 
 planner_server:
@@ -174,7 +174,7 @@ planner_server:
     planner_plugins: ["GridBased"]
     GridBased:
       plugin: "nav2_navfn_planner/NavfnPlanner"
-      tolerance: 0.5
+      tolerance: 0.2
       use_astar: false
       allow_unknown: true
 
@@ -184,6 +184,9 @@ behavior_server:
     costmap_topic: local_costmap/costmap_raw
     footprint_topic: local_costmap/published_footprint
     cycle_frequency: 10.0
+    global_frame: @NS@/odom
+    robot_base_frame: @NS@/base_link
+    transform_tolerance: 0.5
     behavior_plugins: ["spin", "backup", "wait"]
     spin:
       plugin: "nav2_behaviors/Spin"
@@ -192,36 +195,14 @@ behavior_server:
     wait:
       plugin: "nav2_behaviors/Wait"
 
-waypoint_follower:
-  ros__parameters:
-    use_sim_time: true
-    loop_rate: 20
-    stop_on_failure: false
-
-velocity_smoother:
-  ros__parameters:
-    use_sim_time: true
-    smoothing_frequency: 20.0
-    scale_velocities: false
-    feedback: "OPEN_LOOP"
-    max_velocity: [0.4, 0.0, 1.0]
-    min_velocity: [-0.4, 0.0, -1.0]
-    max_accel: [1.5, 0.0, 2.0]
-    max_decel: [-1.5, 0.0, -2.0]
-    odom_topic: "odom"
-    odom_duration: 0.1
-    deadband_velocity: [0.0, 0.0, 0.0]
-    velocity_timeout: 1.0
-
 map_server:
   ros__parameters:
     use_sim_time: true
-    yaml_filename: "/ws/install/sim_cell/share/sim_cell/maps/cell.yaml"
+    yaml_filename: "@MAP@"
 
-lifecycle_manager:
+nav2_starter:
   ros__parameters:
     use_sim_time: true
-    autostart: true
     node_names:
       - map_server
       - amcl
@@ -229,5 +210,3 @@ lifecycle_manager:
       - planner_server
       - behavior_server
       - bt_navigator
-      - waypoint_follower
-      - velocity_smoother

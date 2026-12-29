@@ -16,11 +16,15 @@ source /opt/ros/humble/setup.bash
 [[ -f install/setup.bash ]] && source install/setup.bash
 
 STEP="${1:-help}"
+case "$STEP" in
+  build | help) ;;
+  *) [[ -f install/setup.bash ]] || { echo "Not built yet. Run: ./scripts/submit_from_host.sh build"; exit 1; } ;;
+esac
 
 case "$STEP" in
   build)
     log "colcon build"
-    colcon build --symlink-install
+    colcon build
     ;;
   gates)
     log "pytest"
@@ -32,23 +36,18 @@ case "$STEP" in
     exec ./scripts/resume_eval.sh launch
     ;;
   smoke)
-    export RCUTILS_LOGGING_SEVERITY=WARN
     ./scripts/resume_eval.sh smoke
     grep -q 'ALL SMOKE CHECKS PASSED' eval_results/smoke.log && log 'smoke: PASS' || { log 'smoke: FAIL'; exit 1; }
     ;;
   e2e)
-    ./scripts/resume_eval.sh e2e
+    ./scripts/resume_eval.sh e2e || { log 'e2e: FAIL'; exit 1; }
     log 'e2e: logged to eval_results/e2e/submit_order.log'
     ;;
   matrix)
-    log 'matrix: require sim (submit_order must exist)'
-    ./scripts/resume_eval.sh launch || exit 1
-    log 'matrix: starting (resumable; ~12–18h)'
+    log 'matrix: starting (resumable, takes hours)'
     ./scripts/run_matrix.sh 2>&1 | tee -a eval_results/matrix.log
     ;;
   matrix-bg)
-    log 'matrix: require sim (submit_order must exist)'
-    ./scripts/resume_eval.sh launch || exit 1
     log 'matrix: background via nohup'
     nohup ./scripts/run_matrix.sh >> eval_results/matrix.log 2>&1 &
     echo $! > eval_results/matrix.pid
@@ -65,13 +64,12 @@ case "$STEP" in
     ;;
   quick)
     # Smoke + gates + one order (no matrix). ~5–10 min.
-    export RCUTILS_LOGGING_SEVERITY=WARN
     ./scripts/resume_eval.sh launch || exit 1
     sleep 5
     ./scripts/run_smoke.sh 2>&1 | tee eval_results/smoke.log || exit 1
     ros2 run bt_xml_loader load_tree --prove-attempts | tee eval_results/prove_attempts.log
-    ros2 run mission_order_queue submit_order --part box --slot slot_1 | tee eval_results/e2e/submit_order.log
-    log 'quick: done (run matrix-bg separately for 240 trials)'
+    ros2 run mission_order_queue submit_order --part box --slot slot_1 --wait | tee eval_results/e2e/submit_order.log || { log 'quick: order FAILED'; exit 1; }
+    log 'quick: done (run matrix-bg separately for 300 trials)'
     ;;
   status)
     ./scripts/resume_eval.sh status
@@ -81,9 +79,9 @@ case "$STEP" in
     cat <<'EOF'
 Usage (inside Docker, from /ws):
 
-  colcon build --symlink-install && source install/setup.bash   # once per code change
+  colcon build && source install/setup.bash   # once per code change
   ./scripts/submit.sh quick          # launch + smoke + prove + one order (~10 min)
-  ./scripts/submit.sh matrix-bg      # 240 trials in background (~12–18 h)
+  ./scripts/submit.sh matrix-bg      # 300 trials in background (hours, resumable)
   tail -f eval_results/matrix.log
   ./scripts/submit.sh results        # fill docs/results.md from trials.csv
 

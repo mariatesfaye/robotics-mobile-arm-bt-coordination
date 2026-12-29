@@ -9,6 +9,8 @@
   <depend>rclpy</depend>
   <depend>mission_interfaces</depend>
   <depend>tf2_ros</depend>
+  <depend>std_srvs</depend>
+  <depend>rcl_interfaces</depend>
   <depend>geometry_msgs</depend>
   <export>
     <build_type>ament_python</build_type>

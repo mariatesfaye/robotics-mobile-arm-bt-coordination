@@ -11,8 +11,40 @@ Visualization Manager:
       Plane Cell Count: 16
     - Class: rviz_default_plugins/TF
       Name: TF
-      Enabled: true
+      Enabled: false
       Frame Timeout: 15
+    - Class: rviz_default_plugins/Map
+      Name: Map
+      Enabled: true
+      Alpha: 0.5
+      Topic:
+        Value: /mobile/map
+        Depth: 1
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/LaserScan
+      Name: Lidar
+      Enabled: true
+      Size (m): 0.04
+      Topic:
+        Value: /mobile/scan
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Parts, bins, shelf, obstacles
+      Enabled: true
+      Topic:
+        Value: /sim/markers
+    - Class: rviz_default_plugins/Path
+      Name: Nav2 plan
+      Enabled: true
+      Color: 0; 200; 0
+      Topic:
+        Value: /mobile/plan
+    - Class: rviz_default_plugins/Image
+      Name: Colour
+      Enabled: false
+      Topic:
+        Value: /arm/camera/image
     - Class: rviz_default_plugins/RobotModel
       Name: Mobile
       Enabled: true
@@ -25,11 +57,21 @@ Visualization Manager:
         Value: /arm/robot_description
     - Class: rviz_default_plugins/Image
       Name: Depth
-      Enabled: true
+      Enabled: false
       Topic:
         Value: /arm/camera/depth_image
   Global Options:
     Background Color: 48; 48; 48
     Fixed Frame: world
-    Frame Rate: 30
+    Frame Rate: 15
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 7
+      Focal Point: {X: 0.3, Y: 0, Z: 0.3}
+      Pitch: 0.9
+      Yaw: 4.2
   Value: true
+Window Geometry:
+  Height: 900
+  Width: 1400

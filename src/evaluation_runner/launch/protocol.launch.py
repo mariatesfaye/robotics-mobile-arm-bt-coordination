@@ -19,6 +19,7 @@ def generate_launch_description():
                 output='screen',
                 parameters=[
                     {
+                        'use_sim_time': True,
                         'condition': LaunchConfiguration('condition'),
                         'mode': LaunchConfiguration('mode'),
                         'batch_start': LaunchConfiguration('batch_start'),

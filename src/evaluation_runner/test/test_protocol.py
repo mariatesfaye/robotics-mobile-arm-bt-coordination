@@ -1,18 +1,34 @@
+import math
+
 from evaluation_runner.protocol import (
     CELL_SIZE,
+    delivered,
     is_flake,
+    load_for,
     matrix,
     offset_for,
     part_for,
     recovered,
     seed_for,
     summarize,
+    yaw_error,
 )
 
 
-def test_matrix_is_240_paired():
+def test_obstacle_trials_are_the_nominal_ones():
+    def trials(condition):
+        return [
+            {k: v for k, v in r.items() if k != 'condition'}
+            for r in matrix()
+            if r['condition'] == condition
+        ]
+
+    assert trials('obstacles') == trials('nominal')
+
+
+def test_matrix_is_300_paired():
     rows = matrix()
-    assert len(rows) == 4 * 2 * 30
+    assert len(rows) == 5 * 2 * 30
     nominal_base = [r for r in rows if r['condition'] == 'nominal' and r['mode'] == 'baseline']
     nominal_sys = [r for r in rows if r['condition'] == 'nominal' and r['mode'] == 'system']
     assert len(nominal_base) == CELL_SIZE
@@ -81,3 +97,22 @@ def test_summarize_excludes_flakes():
 def test_seeds():
     assert seed_for(0) == 1000
     assert part_for(0, 'nominal') == 'box'
+
+
+def test_order_counts_only_if_the_part_is_on_its_slot():
+    assert delivered(True, 0.02, 0.025)
+    assert not delivered(True, 5.86, 0.1)  # the old runner scored this as a success
+    assert not delivered(True, 0.02, -0.55)  # fell to the floor below the slot
+    assert not delivered(True, None, None)
+    assert not delivered(False, 0.0, 0.025)
+
+
+def test_part_placement_on_tray_is_repeatable():
+    assert load_for(4) == load_for(4)
+    assert load_for(4) != load_for(5)
+
+
+def test_yaw_error_uses_part_symmetry():
+    assert yaw_error('part_box', math.pi) < 1e-9
+    assert yaw_error('part_cylinder', 1.0) == 0.0
+    assert abs(yaw_error('part_l_bracket', math.pi) - math.pi) < 1e-9

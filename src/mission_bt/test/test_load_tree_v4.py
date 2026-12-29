@@ -14,7 +14,8 @@ def test_process_order_loads_as_v4_with_alwaysfailure_leaf():
     root = load_tree(_xml())
     assert root.tag == 'Sequence'
     leaves = [e.tag for e in root.iter() if e.tag == 'AlwaysFailure']
-    assert leaves == ['AlwaysFailure']
+    # One forces the retry, one reports the failure after the robot has left the dock.
+    assert leaves == ['AlwaysFailure'] * 2
 
 
 def test_forcefailure_is_not_required_in_this_tree():

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Run submission steps from the host — does not depend on the Cursor agent staying connected.
 set -euo pipefail
+export MSYS_NO_PATHCONV=1  # Git Bash on Windows would rewrite /ws
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) export COMPOSE_FILE="docker-compose.yml;docker-compose.windows.yml" ;;
+esac
 STEP="${1:-help}"
 CONTAINER="${ROBOTICS_EVAL_CONTAINER:-robotics-eval}"
 
@@ -41,7 +45,7 @@ case "$STEP" in
   build)
     ensure_container
     docker exec -w /ws "$CONTAINER" bash -lc \
-      'source /opt/ros/humble/setup.bash && colcon build --symlink-install && source install/setup.bash'
+      'source /opt/ros/humble/setup.bash && colcon build'
     ;;
   *)
     run_in_container "$STEP"

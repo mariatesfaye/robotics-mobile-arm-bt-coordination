@@ -1,150 +1,207 @@
 <?xml version="1.0"?>
-<!-- UR5e DH from Universal Robots (d1=0.1625, a2=-0.425, a3=-0.3922,
-     d4=0.1333, d5=0.0997, d6=0.0996). Primitive visuals so the workspace
-     builds without downloading vendor meshes. Joint names match
-     ur_description. Prefer official ur_description meshes when installed. -->
+<!-- UR5e on a pedestal with a parallel-jaw gripper and a fixed RGB-D camera
+     beside the dock. The arm is the manufacturer model from ur_description. The
+     same file feeds TF, MoveIt 2 and Gazebo, so they cannot disagree. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ur5e_station">
   <xacro:arg name="prefix" default="arm/"/>
+  <xacro:arg name="controllers_file" default=""/>
   <xacro:property name="p" value="$(arg prefix)"/>
-  <xacro:property name="orange" value="0.95 0.62 0.12 1"/>
-  <xacro:property name="gray" value="0.8 0.8 0.82 1"/>
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
 
-  <link name="${p}pedestal_link">
+  <!-- Must match sim_cell/cell_layout.py -->
+  <xacro:property name="station_x" value="2.50"/>
+  <xacro:property name="station_z" value="0.55"/>
+  <xacro:property name="cam_dx" value="-0.55"/>
+  <xacro:property name="cam_y" value="0.72"/>
+  <xacro:property name="cam_z" value="1.45"/>
+  <xacro:property name="cam_pitch" value="1.0122"/>
+
+  <xacro:macro name="solid" params="mass ixx iyy izz *origin *geometry rgba">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${ixx}" iyy="${iyy}" izz="${izz}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
     <visual>
-      <origin xyz="0 0 0.4" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.12" length="0.8"/></geometry>
-      <material name="ped"><color rgba="0.35 0.35 0.38 1"/></material>
+      <xacro:insert_block name="origin"/>
+      <xacro:insert_block name="geometry"/>
+      <material name="m_${rgba}"><color rgba="${rgba}"/></material>
     </visual>
+    <collision>
+      <xacro:insert_block name="origin"/>
+      <xacro:insert_block name="geometry"/>
+    </collision>
+  </xacro:macro>
+
+  <link name="world"/>
+  <link name="${p}pedestal_link">
+    <xacro:solid mass="80" ixx="5" iyy="5" izz="2" rgba="0.35 0.35 0.38 1">
+      <origin xyz="0 0 ${station_z/2}"/>
+      <geometry><cylinder radius="0.10" length="${station_z}"/></geometry>
+    </xacro:solid>
   </link>
+  <joint name="${p}world_to_pedestal" type="fixed">
+    <parent link="world"/>
+    <child link="${p}pedestal_link"/>
+    <origin xyz="${station_x} 0 0"/>
+  </joint>
   <link name="${p}station_base"/>
   <joint name="${p}pedestal_to_station_base" type="fixed">
     <parent link="${p}pedestal_link"/>
     <child link="${p}station_base"/>
-    <origin xyz="0 0 0.80" rpy="0 0 0"/>
+    <origin xyz="0 0 ${station_z}"/>
   </joint>
 
+  <!-- Camera post and camera -->
+  <link name="${p}camera_post">
+    <xacro:solid mass="5" ixx="1" iyy="1" izz="0.01" rgba="0.35 0.35 0.38 1">
+      <origin xyz="0 0 ${cam_z/2}"/>
+      <geometry><cylinder radius="0.03" length="${cam_z}"/></geometry>
+    </xacro:solid>
+  </link>
+  <joint name="${p}pedestal_to_camera_post" type="fixed">
+    <parent link="${p}pedestal_link"/>
+    <child link="${p}camera_post"/>
+    <origin xyz="${cam_dx} 0.83 0"/>
+  </joint>
   <link name="${p}camera_link">
     <visual>
-      <geometry><box size="0.06 0.04 0.04"/></geometry>
+      <origin xyz="-0.02 0 0"/>
+      <geometry><box size="0.03 0.09 0.03"/></geometry>
       <material name="cam"><color rgba="0.08 0.08 0.08 1"/></material>
     </visual>
   </link>
   <joint name="${p}station_base_to_camera" type="fixed">
     <parent link="${p}station_base"/>
     <child link="${p}camera_link"/>
-    <origin xyz="0 0.55 0.45" rpy="0 0.70 -1.5708"/>
+    <origin xyz="${cam_dx} ${cam_y} ${cam_z - station_z}" rpy="0 ${cam_pitch} ${-pi/2}"/>
   </joint>
   <link name="${p}camera_optical_frame"/>
   <joint name="${p}camera_optical" type="fixed">
     <parent link="${p}camera_link"/>
     <child link="${p}camera_optical_frame"/>
-    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+    <origin rpy="${-pi/2} 0 ${-pi/2}"/>
   </joint>
+  <gazebo reference="${p}camera_link">
+    <sensor name="rgbd_camera" type="rgbd_camera">
+      <always_on>true</always_on>
+      <update_rate>5</update_rate>
+      <topic>rgbd</topic>
+      <ignition_frame_id>${p}camera_optical_frame</ignition_frame_id>
+      <camera>
+        <horizontal_fov>0.80</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.15</near><far>4.0</far></clip>
+      </camera>
+    </sensor>
+  </gazebo>
 
-  <link name="${p}base_link">
-    <visual>
-      <origin xyz="0 0 0.05" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.06" length="0.1"/></geometry>
-      <material name="g"><color rgba="${gray}"/></material>
-    </visual>
-  </link>
-  <joint name="${p}station_to_ur_base" type="fixed">
-    <parent link="${p}station_base"/>
-    <child link="${p}base_link"/>
+  <!-- Arm -->
+  <xacro:property name="cfg" value="$(find ur_description)/config/ur5e"/>
+  <xacro:ur_robot
+      name="ur5e"
+      tf_prefix="${p}"
+      parent="${p}station_base"
+      joint_limits_parameters_file="${cfg}/joint_limits.yaml"
+      kinematics_parameters_file="${cfg}/default_kinematics.yaml"
+      physical_parameters_file="${cfg}/physical_parameters.yaml"
+      visual_parameters_file="${cfg}/visual_parameters.yaml"
+      generate_ros2_control_tag="false">
     <origin xyz="0 0 0" rpy="0 0 0"/>
-  </joint>
+  </xacro:ur_robot>
 
-  <link name="${p}shoulder_link">
-    <visual>
-      <origin xyz="0 0 0.05" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.055" length="0.12"/></geometry>
-      <material name="o"><color rgba="${orange}"/></material>
-    </visual>
+  <!-- Parallel-jaw gripper. Each finger travels 0 to 5 cm; the opening is twice that. -->
+  <link name="${p}gripper_palm">
+    <xacro:solid mass="0.6" ixx="0.0012" iyy="0.0004" izz="0.0012" rgba="0.2 0.2 0.22 1">
+      <origin xyz="0 0 0.03"/>
+      <geometry><box size="0.05 0.13 0.06"/></geometry>
+    </xacro:solid>
   </link>
-  <joint name="${p}shoulder_pan_joint" type="revolute">
-    <parent link="${p}base_link"/>
-    <child link="${p}shoulder_link"/>
-    <origin xyz="0 0 0.1625" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-6.2832" upper="6.2832" effort="150" velocity="3.14"/>
+  <joint name="${p}gripper_mount" type="fixed">
+    <parent link="${p}tool0"/>
+    <child link="${p}gripper_palm"/>
+  </joint>
+  <xacro:macro name="pad" params="side x z">
+    <collision>
+      <origin xyz="${x} ${side*0.004} ${z}"/>
+      <geometry><sphere radius="0.004"/></geometry>
+    </collision>
+  </xacro:macro>
+  <xacro:macro name="finger" params="side sign effort">
+    <link name="${p}${side}_finger">
+      <visual>
+        <origin xyz="0 ${sign*0.006} 0.035"/>
+        <geometry><box size="0.022 0.012 0.07"/></geometry>
+        <material name="finger"><color rgba="0.1 0.1 0.1 1"/></material>
+      </visual>
+      <!-- The part touches six round pads. Two flat faces pressed together make the
+           contact normal flicker between face and edge, and the part jumps sideways. -->
+      <collision>
+        <origin xyz="0 ${sign*0.0075} 0.035"/>
+        <geometry><box size="0.022 0.009 0.07"/></geometry>
+      </collision>
+      <xacro:pad side="${sign}" x="-0.007" z="0.066"/>
+      <xacro:pad side="${sign}" x="0.007" z="0.066"/>
+      <xacro:pad side="${sign}" x="-0.007" z="0.056"/>
+      <xacro:pad side="${sign}" x="0.007" z="0.056"/>
+      <xacro:pad side="${sign}" x="-0.007" z="0.046"/>
+      <xacro:pad side="${sign}" x="0.007" z="0.046"/>
+      <inertial>
+        <mass value="0.1"/>
+        <origin xyz="0 ${sign*0.006} 0.035"/>
+        <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${p}${side}_finger_joint" type="prismatic">
+      <parent link="${p}gripper_palm"/>
+      <child link="${p}${side}_finger"/>
+      <origin xyz="0 0 0.0605"/>
+      <axis xyz="0 ${sign} 0"/>
+      <!-- 3 mm of travel beyond "open": a joint parked exactly on its limit gets
+           stuck in the physics engine, and then only one finger closes. -->
+      <limit lower="-0.003" upper="0.053" effort="${effort}" velocity="0.15"/>
+      <dynamics damping="1.0"/>
+    </joint>
+    <gazebo reference="${p}${side}_finger">
+      <mu1>2.0</mu1>
+      <mu2>2.0</mu2>
+    </gazebo>
+  </xacro:macro>
+  <!-- The left finger holds the position, the right one supplies the 40 N grip. -->
+  <xacro:finger side="left" sign="1" effort="80"/>
+  <xacro:finger side="right" sign="-1" effort="40"/>
+  <!-- Tool centre point: midway between the fingertips. -->
+  <link name="${p}grasp_tcp"/>
+  <joint name="${p}grasp_tcp_joint" type="fixed">
+    <parent link="${p}gripper_palm"/>
+    <child link="${p}grasp_tcp"/>
+    <origin xyz="0 0 0.1305"/>
   </joint>
 
-  <link name="${p}upper_arm_link">
-    <visual>
-      <origin xyz="0 0 0.2125" rpy="0 0 0"/>
-      <geometry><box size="0.08 0.08 0.425"/></geometry>
-      <material name="o2"><color rgba="${orange}"/></material>
-    </visual>
-  </link>
-  <joint name="${p}shoulder_lift_joint" type="revolute">
-    <parent link="${p}shoulder_link"/>
-    <child link="${p}upper_arm_link"/>
-    <origin xyz="0 0.1333 0" rpy="1.5708 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-6.2832" upper="6.2832" effort="150" velocity="3.14"/>
-  </joint>
-
-  <link name="${p}forearm_link">
-    <visual>
-      <origin xyz="0 0 0.196" rpy="0 0 0"/>
-      <geometry><box size="0.06 0.06 0.3922"/></geometry>
-      <material name="o3"><color rgba="${orange}"/></material>
-    </visual>
-  </link>
-  <joint name="${p}elbow_joint" type="revolute">
-    <parent link="${p}upper_arm_link"/>
-    <child link="${p}forearm_link"/>
-    <origin xyz="0 -0.1197 0.425" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-3.1416" upper="3.1416" effort="150" velocity="3.14"/>
-  </joint>
-
-  <link name="${p}wrist_1_link">
-    <visual>
-      <geometry><cylinder radius="0.04" length="0.08"/></geometry>
-      <material name="g2"><color rgba="${gray}"/></material>
-    </visual>
-  </link>
-  <joint name="${p}wrist_1_joint" type="revolute">
-    <parent link="${p}forearm_link"/>
-    <child link="${p}wrist_1_link"/>
-    <origin xyz="0 0 0.3922" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-6.2832" upper="6.2832" effort="28" velocity="3.14"/>
-  </joint>
-
-  <link name="${p}wrist_2_link">
-    <visual>
-      <geometry><cylinder radius="0.038" length="0.08"/></geometry>
-      <material name="o4"><color rgba="${orange}"/></material>
-    </visual>
-  </link>
-  <joint name="${p}wrist_2_joint" type="revolute">
-    <parent link="${p}wrist_1_link"/>
-    <child link="${p}wrist_2_link"/>
-    <origin xyz="0 0.0997 0" rpy="1.5708 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-6.2832" upper="6.2832" effort="28" velocity="3.14"/>
-  </joint>
-
-  <link name="${p}wrist_3_link">
-    <visual>
-      <geometry><cylinder radius="0.03" length="0.04"/></geometry>
-      <material name="g3"><color rgba="${gray}"/></material>
-    </visual>
-  </link>
-  <joint name="${p}wrist_3_joint" type="revolute">
-    <parent link="${p}wrist_2_link"/>
-    <child link="${p}wrist_3_link"/>
-    <origin xyz="0 0 0.0996" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-6.2832" upper="6.2832" effort="28" velocity="3.14"/>
-  </joint>
-
-  <link name="${p}tool0"/>
-  <joint name="${p}wrist_3_to_tool0" type="fixed">
-    <parent link="${p}wrist_3_link"/>
-    <child link="${p}tool0"/>
-    <origin xyz="0 0.0996 0" rpy="-1.5708 -1.5708 0"/>
-  </joint>
+  <!-- Control -->
+  <xacro:macro name="ctl_joint" params="name initial">
+    <joint name="${p}${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">${initial}</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+    <xacro:ctl_joint name="shoulder_pan_joint" initial="${-pi/2}"/>
+    <xacro:ctl_joint name="shoulder_lift_joint" initial="-1.75"/>
+    <xacro:ctl_joint name="elbow_joint" initial="1.90"/>
+    <xacro:ctl_joint name="wrist_1_joint" initial="${-1.72}"/>
+    <xacro:ctl_joint name="wrist_2_joint" initial="${-pi/2}"/>
+    <xacro:ctl_joint name="wrist_3_joint" initial="0.0"/>
+    <xacro:ctl_joint name="left_finger_joint" initial="0.05"/>
+    <xacro:ctl_joint name="right_finger_joint" initial="0.05"/>
+  </ros2_control>
+  <gazebo>
+    <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers_file)</parameters>
+      <robot_param_node>arm_state_publisher</robot_param_node>
+      <ros><namespace>/arm</namespace></ros>
+    </plugin>
+  </gazebo>
 </robot>

@@ -25,9 +25,9 @@ setup(
         'console_scripts': [
             'named_pose_server = mobile_bringup.named_pose_server:main',
             'dock_server = mobile_bringup.dock_server:main',
-            'simple_pose_controller = mobile_bringup.simple_pose_controller:main',
-            'odom_tf_broadcaster = mobile_bringup.odom_tf_broadcaster:main',
-            'world_pose_odom = mobile_bringup.world_pose_odom:main',
+            'nav2_starter = mobile_bringup.nav2_starter:main',
+            'peer_obstacles = mobile_bringup.peer_obstacles:main',
+            'mapping_drive = mobile_bringup.mapping_drive:main',
         ],
     },
 )

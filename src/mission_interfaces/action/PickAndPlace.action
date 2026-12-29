@@ -1,6 +1,7 @@
 string part_id
 string shelf_slot
 geometry_msgs/PoseStamped part_pose
+geometry_msgs/PoseStamped grasp_pose
 ---
 bool success
 string failure_code

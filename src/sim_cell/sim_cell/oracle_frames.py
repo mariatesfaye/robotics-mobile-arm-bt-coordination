@@ -18,7 +18,8 @@ from typing import List, Tuple
 POSE_INFO_ROS_TOPIC = '/world/cell/pose/info'
 POSE_INFO_ROS_TYPE = 'tf2_msgs/msg/TFMessage'
 POSE_INFO_GZ_TYPE = 'gz.msgs.Pose_V'
-POSE_INFO_GZ_TOPIC = '/world/cell/pose/info'
+# Moving models only, at the rate set in worlds/cell.sdf.
+POSE_INFO_GZ_TOPIC = '/world/cell/dynamic_pose/info'
 
 
 def normalize_part_id(name: str) -> str:

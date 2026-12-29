@@ -22,19 +22,23 @@ launch_if_needed() {
     echo "FORCE_LAUNCH=1: stopping previous stack ..."
   fi
   echo "starting headless system.launch.py ..."
-  "$(dirname "$0")/stop_stack.sh"
-  export RCUTILS_LOGGING_SEVERITY="${RCUTILS_LOGGING_SEVERITY:-WARN}"
-  ros2 launch sim_cell system.launch.py headless:=true rviz:=false use_ground_truth:=true \
-    > eval_results/launch_headless.log 2>&1 &
-  echo "waiting for submit_order (up to 120s) ..."
-  for _ in $(seq 1 60); do
-  if ros2 service list 2>/dev/null | grep -q '/mission/submit_order$'; then
-      echo "submit_order ready"
-      return 0
-    fi
-    sleep 2
+  local log=eval_results/launch_headless.log pid
+  for attempt in 1 2 3; do
+    "$(dirname "$0")/stop_stack.sh"
+    ros2 launch sim_cell system.launch.py headless:=true rviz:=false use_ground_truth:=false \
+      > "$log" 2>&1 &
+    pid=$!
+    echo "attempt $attempt: waiting for Nav2 and MoveIt (up to 4 min) ..."
+    for _ in $(seq 1 120); do
+      if grep -q 'Managed nodes are active' "$log" && grep -q 'You can start planning now' "$log"; then
+        echo "system ready"
+        return 0
+      fi
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 2
+    done
   done
-  echo "FAIL: submit_order not available; see eval_results/launch_headless.log"
+  echo "FAIL: the system did not start; see $log"
   return 1
 }
 
@@ -61,10 +65,9 @@ case "$STEP" in
   e2e)
     launch_if_needed || exit 1
     wait_pose_stream || true
-    ros2 run mission_order_queue submit_order --part box --slot slot_1 2>&1 | tee eval_results/e2e/submit_order.log
+    ros2 run mission_order_queue submit_order --part box --slot slot_1 --wait 2>&1 | tee eval_results/e2e/submit_order.log
     ;;
   matrix)
-    launch_if_needed || exit 1
     ./scripts/run_matrix.sh 2>&1 | tee eval_results/matrix.log
     ;;
   all)
@@ -72,7 +75,8 @@ case "$STEP" in
     wait_pose_stream || true
     ./scripts/run_smoke.sh 2>&1 | tee eval_results/smoke.log || exit 1
     ros2 run bt_xml_loader load_tree --prove-attempts 2>&1 | tee eval_results/prove_attempts.log
-    ros2 run mission_order_queue submit_order --part box --slot slot_1 2>&1 | tee eval_results/e2e/submit_order.log
+    ros2 run mission_order_queue submit_order --part box --slot slot_1 --wait 2>&1 | tee eval_results/e2e/submit_order.log
+    echo "the matrix starts its own stacks and will replace the running one"
     nohup ./scripts/run_matrix.sh >> eval_results/matrix.log 2>&1 &
     echo "matrix running in background; tail -f eval_results/matrix.log"
     ;;

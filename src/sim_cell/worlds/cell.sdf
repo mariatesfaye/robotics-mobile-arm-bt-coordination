@@ -1,8 +1,9 @@
 <?xml version="1.0"?>
 <sdf version="1.8">
   <world name="cell">
-    <physics name="1ms" type="ignored">
-      <max_step_size>0.001</max_step_size>
+    <!-- 2 ms runs about twice as fast as 1 ms on a CPU-only machine. -->
+    <physics name="2ms" type="ignored">
+      <max_step_size>0.002</max_step_size>
       <real_time_factor>1.0</real_time_factor>
     </physics>
     <plugin filename="libignition-gazebo-physics-system.so"
@@ -10,7 +11,9 @@
     <plugin filename="libignition-gazebo-user-commands-system.so"
             name="ignition::gazebo::systems::UserCommands"/>
     <plugin filename="libignition-gazebo-scene-broadcaster-system.so"
-            name="ignition::gazebo::systems::SceneBroadcaster"/>
+            name="ignition::gazebo::systems::SceneBroadcaster">
+      <dynamic_pose_hertz>10</dynamic_pose_hertz>
+    </plugin>
     <plugin filename="libignition-gazebo-contact-system.so"
             name="ignition::gazebo::systems::Contact"/>
     <plugin filename="libignition-gazebo-sensors-system.so"
@@ -27,11 +30,11 @@
     <scene>
       <ambient>0.4 0.4 0.4 1</ambient>
       <background>0.7 0.8 0.9 1</background>
-      <shadows>true</shadows>
+      <shadows>false</shadows>
     </scene>
 
     <light type="directional" name="sun">
-      <cast_shadows>true</cast_shadows>
+      <cast_shadows>false</cast_shadows>
       <pose>0 0 10 0 0 0</pose>
       <diffuse>0.8 0.8 0.8 1</diffuse>
       <specular>0.2 0.2 0.2 1</specular>
@@ -70,17 +73,40 @@
       </link>
     </model>
 
+    <model name="walls">
+      <static>true</static>
+      <link name="link">
+      <collision name="west"><pose>-3.95 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry></collision>
+      <visual name="west"><pose>-3.95 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry>
+        <material><ambient>0.6 0.6 0.62 1</ambient><diffuse>0.65 0.65 0.68 1</diffuse></material></visual>
+      <collision name="east"><pose>3.95 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry></collision>
+      <visual name="east"><pose>3.95 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry>
+        <material><ambient>0.6 0.6 0.62 1</ambient><diffuse>0.65 0.65 0.68 1</diffuse></material></visual>
+      <collision name="south"><pose>0 -3.95 0.25 0 0 0</pose><geometry><box><size>8 0.1 0.5</size></box></geometry></collision>
+      <visual name="south"><pose>0 -3.95 0.25 0 0 0</pose><geometry><box><size>8 0.1 0.5</size></box></geometry>
+        <material><ambient>0.6 0.6 0.62 1</ambient><diffuse>0.65 0.65 0.68 1</diffuse></material></visual>
+      <collision name="north"><pose>0 3.95 0.25 0 0 0</pose><geometry><box><size>8 0.1 0.5</size></box></geometry></collision>
+      <visual name="north"><pose>0 3.95 0.25 0 0 0</pose><geometry><box><size>8 0.1 0.5</size></box></geometry>
+        <material><ambient>0.6 0.6 0.62 1</ambient><diffuse>0.65 0.65 0.68 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <include>
+      <name>part_bin_B</name>
+      <uri>model://part_bin</uri>
+      <pose>-0.4 2.15 0 0 0 0</pose>
+    </include>
     <include>
       <uri>model://part_bin</uri>
       <pose>-2 2.15 0 0 0 0</pose>
     </include>
     <include>
       <uri>model://shelf</uri>
-      <pose>3.35 0 0 0 0 0</pose>
+      <pose>3.30 0 0 0 0 0</pose>
     </include>
     <include>
       <uri>model://dock_marker</uri>
-      <pose>1.55 0 0 0 0 0</pose>
+      <pose>1.95 0 0 0 0 0</pose>
     </include>
   </world>
 </sdf>

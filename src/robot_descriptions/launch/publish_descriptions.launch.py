@@ -32,16 +32,9 @@ def launch_setup(context, *args, **kwargs):
                 }
             ],
         ),
-        Node(
-            package='tf2_ros',
-            executable='static_transform_publisher',
-            name='world_to_pedestal',
-            arguments=['2.5', '0', '0', '0', '0', '0', 'world', 'arm/pedestal_link'],
-            parameters=[{'use_sim_time': use_sim_time}],
-        ),
     ]
 
-    for ns, x, y in (('mobile', -3.0, 0.0),) + ((('mobile2', -3.0, -1.2),) if num >= 2 else ()):
+    for ns in ('mobile', 'mobile2')[: max(1, min(num, 2))]:
         nodes.append(
             Node(
                 package='robot_state_publisher',

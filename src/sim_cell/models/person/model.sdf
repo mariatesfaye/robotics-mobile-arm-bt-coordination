@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!-- A simple person. pedestrian.py sets the velocity; the robots' lidar sees the legs. -->
+<sdf version="1.8">
+  <model name="person">
+    <link name="link">
+      <gravity>false</gravity>
+      <inertial>
+        <pose>0 0 0.9 0 0 0</pose>
+        <mass>70</mass>
+        <inertia><ixx>15</ixx><iyy>15</iyy><izz>2</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="body">
+        <pose>0 0 0.87 0 0 0</pose>
+        <geometry><cylinder><radius>0.20</radius><length>1.70</length></cylinder></geometry>
+      </collision>
+      <visual name="leg_left">
+        <pose>0 0.09 0.42 0 0 0</pose>
+        <geometry><cylinder><radius>0.075</radius><length>0.80</length></cylinder></geometry>
+        <material><ambient>0.1 0.12 0.3 1</ambient><diffuse>0.12 0.15 0.35 1</diffuse></material>
+      </visual>
+      <visual name="leg_right">
+        <pose>0 -0.09 0.42 0 0 0</pose>
+        <geometry><cylinder><radius>0.075</radius><length>0.80</length></cylinder></geometry>
+        <material><ambient>0.1 0.12 0.3 1</ambient><diffuse>0.12 0.15 0.35 1</diffuse></material>
+      </visual>
+      <visual name="vest">
+        <pose>0 0 1.12 0 0 0</pose>
+        <geometry><box><size>0.24 0.40 0.60</size></box></geometry>
+        <material><ambient>1 0.5 0.05 1</ambient><diffuse>1 0.55 0.05 1</diffuse></material>
+      </visual>
+      <visual name="head">
+        <pose>0 0 1.57 0 0 0</pose>
+        <geometry><sphere><radius>0.12</radius></sphere></geometry>
+        <material><ambient>0.75 0.55 0.42 1</ambient><diffuse>0.8 0.6 0.46 1</diffuse></material>
+      </visual>
+      <visual name="helmet">
+        <pose>0 0 1.66 0 0 0</pose>
+        <geometry><cylinder><radius>0.125</radius><length>0.08</length></cylinder></geometry>
+        <material><ambient>0.95 0.9 0.1 1</ambient><diffuse>0.95 0.9 0.1 1</diffuse></material>
+      </visual>
+    </link>
+    <plugin filename="libignition-gazebo-velocity-control-system.so"
+            name="ignition::gazebo::systems::VelocityControl">
+      <topic>/person/cmd_vel</topic>
+    </plugin>
+  </model>
+</sdf>

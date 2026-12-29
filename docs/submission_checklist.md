@@ -1,20 +1,25 @@
 # Submission checklist
 
-Mark **DONE** only when the artifact exists. Do not tick a cell because the code path exists.
-
-**Run locally:** [`submission_runbook.md`](submission_runbook.md) — `./scripts/submit_from_host.sh quick` then `matrix-bg` (Cursor agent disconnects on long Gazebo runs).
+Tick an item only when its artifact exists on this machine. `eval_results/` is not in git, so attach the files you want to hand in. How to produce each one: [`submission_runbook.md`](submission_runbook.md).
 
 | Item | Artifact | Status |
 |------|----------|--------|
-| Unit tests (no ROS) | `eval_results/pytest.log` — `python3 -m pytest -q` | DONE (34 passed in Docker) |
-| BT Retry prove-attempts | `eval_results/prove_attempts.log` | DONE (in `quick` or `./scripts/submit_from_host.sh gates`) |
-| One end-to-end order verified | `eval_results/e2e/` run log and/or screenshot (RViz or Gazebo of a completed `box` → `slot_*` order) | TODO |
-| Matrix CSV complete for all cells | `eval_results/trials.csv` with 8 × 30 = 240 **non-flake** rows (or a pre-registered reduced N, declared in this file) | TODO |
-| `docs/results.md` populated | [`docs/results.md`](results.md) tables no longer TBD | TODO |
-| Generalization cells populated | `offset_dock` and `unseen_part` (`l_bracket`) rows in `trials.csv` and in `docs/results.md`; frozen-estimator statement already in the protocol / results.md | TODO |
-| Fault cell populated with recovery rate | `injected_fault` rows in `trials.csv`; recovery rate table in `docs/results.md` | TODO |
-| Flake log present and denominator correct | `eval_results/flakes.csv`; completion rate uses pre-registered N=30; flakes excluded; system failures in | TODO |
-| Smoke-test run logged | `eval_results/smoke.log` from `scripts/run_smoke.sh` (all five checks PASS) | DONE (after `./scripts/submit_from_host.sh quick`) |
-| Honest-claims sentences present | [`docs/architecture.md`](architecture.md) (engine.py test-double + calibration); [`docs/evaluation_protocol.md`](evaluation_protocol.md) (`flakes.csv` exclusion log + N) | DONE |
+| Unit tests | `eval_results/pytest.log` | done |
+| Retry budgets in BehaviorTree.CPP | `eval_results/prove_attempts.log` | done |
+| Smoke test | `eval_results/smoke.log` ends with `ALL SMOKE CHECKS PASSED` | done |
+| One order from start to end, camera mode | `eval_results/e2e/submit_order.log` shows `success=True` | done |
+| Evaluation trials | `eval_results/trials.csv`; planned 300 | done: 300 of 300 (30 per cell) |
+| Results tables | [`results.md`](results.md), written from the CSV | done, 30 trials per cell |
+| Generalization results | `offset_dock` and `unseen_part` in `results.md` | done, 30 trials per cell |
+| Fault recovery results | `injected_fault` in `results.md` | done, 30 trials per cell |
+| Flake log | `eval_results/flakes.csv` (missing means none) | done: none in the final run |
+| Extension: two mobile robots | log or video of a `num_mobiles:=2` run | done: `eval_results/two_robots/`, also with injected grasp failures; video `eval_results/video/two_robots_obstacles.mp4` |
+| Extra: crate and walking person (`obstacles:=true`) | `obstacles` in `results.md`; same video | done, 30 trials per cell |
 
-Phase 3 tree-load gate (not a results claim): `python3 -m mission_bt.load_tree_v4` or `ros2 run bt_xml_loader load_tree <path>` prints PASS. Attempt-count gate (fault metric): `ros2 run bt_xml_loader load_tree --prove-attempts` (or `pytest src/mission_bt/test/test_engine.py`) — a stub that always returns FAILURE is entered exactly 3 times under `Retry(3)` and exactly 2 times under `Retry(2)`. `Retry` is a factory registration of `BT::RetryNode`, not a tag substitution.
+## Claims to keep accurate in the report
+
+- The mission runs on the project's Python tree engine. BehaviorTree.CPP v4 loads the same XML and confirms the retry counts; it does not run the mission.
+- Loading a part at the bin is done by the simulator.
+- The bracket was seen during development, see "Unseen part" in [`evaluation_protocol.md`](evaluation_protocol.md).
+- The gripper holds parts by simulated friction, and a part can turn between the fingers, see "Known limit of the simulated grip" in the protocol.
+- Report the real number of trials per cell and the interval, not only the percentage.

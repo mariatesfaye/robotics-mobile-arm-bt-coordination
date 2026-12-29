@@ -3,7 +3,7 @@
 <package format="3">
   <name>mobile_bringup</name>
   <version>1.0.0</version>
-  <description>Nav2, named poses, dock action, Lab 2 EKF pattern.</description>
+  <description>EKF, AMCL, Nav2, SLAM mapping, named poses and docking.</description>
   <maintainer email="student@example.com">Robotics MSc</maintainer>
   <license>Apache-2.0</license>
   <depend>rclpy</depend>
@@ -13,7 +13,12 @@
   <depend>tf2_ros</depend>
   <depend>geometry_msgs</depend>
   <depend>nav_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>lifecycle_msgs</depend>
+  <depend>action_msgs</depend>
+  <exec_depend>slam_toolbox</exec_depend>
   <depend>sensor_msgs</depend>
+  <depend>sensor_msgs_py</depend>
   <export>
     <build_type>ament_python</build_type>
   </export>
