@@ -48,6 +48,8 @@ setup(
             'static_scene_tf = sim_cell.static_scene_tf:main',
             'part_attacher = sim_cell.part_attacher:main',
             'spawn_entity = sim_cell.spawn_entity:main',
+            'scene_markers = sim_cell.scene_markers:main',
+            'pedestrian = sim_cell.pedestrian:main',
         ],
     },
 )

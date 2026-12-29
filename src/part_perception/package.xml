@@ -3,7 +3,7 @@
 <package format="3">
   <name>part_perception</name>
   <version>1.0.0</version>
-  <description>Oracle TF and depth-based 6-DOF part pose.</description>
+  <description>Part pose and grasp from simulator truth (baseline) or the depth camera.</description>
   <maintainer email="student@example.com">Robotics MSc</maintainer>
   <license>Apache-2.0</license>
   <depend>rclpy</depend>

@@ -1,0 +1,4 @@
+# Shell scripts and launch files run inside Linux containers: always LF, also on Windows.
+* text=auto eol=lf
+*.pgm binary
+*.png binary

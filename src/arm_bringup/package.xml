@@ -3,7 +3,7 @@
 <package format="3">
   <name>arm_bringup</name>
   <version>1.0.0</version>
-  <description>UR5e station bringup, camera extrinsic, pick-and-place.</description>
+  <description>MoveIt 2 bringup of the UR5e station, pick-and-place, camera check.</description>
   <maintainer email="student@example.com">Robotics MSc</maintainer>
   <license>Apache-2.0</license>
   <depend>rclpy</depend>
@@ -13,6 +13,20 @@
   <depend>geometry_msgs</depend>
   <depend>tf2_ros</depend>
   <depend>trajectory_msgs</depend>
+  <depend>control_msgs</depend>
+  <depend>moveit_msgs</depend>
+  <depend>shape_msgs</depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>robot_descriptions</exec_depend>
+  <exec_depend>part_perception</exec_depend>
+  <exec_depend>moveit_ros_move_group</exec_depend>
+  <exec_depend>moveit_planners_ompl</exec_depend>
+  <exec_depend>moveit_kinematics</exec_depend>
+  <exec_depend>moveit_simple_controller_manager</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>ros2_controllers</exec_depend>
+  <exec_depend>gz_ros2_control</exec_depend>
+  <exec_depend>ur_description</exec_depend>
   <export>
     <build_type>ament_python</build_type>
   </export>

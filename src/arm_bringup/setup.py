@@ -24,8 +24,8 @@ setup(
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
-            'joint_commander = arm_bringup.joint_commander:main',
             'pick_place_server = arm_bringup.pick_place_server:main',
+            'start_controllers = arm_bringup.start_controllers:main',
             'calibrate_camera = arm_bringup.calibrate_camera:main',
         ],
     },

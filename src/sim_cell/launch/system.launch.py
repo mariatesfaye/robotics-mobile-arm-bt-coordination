@@ -18,8 +18,9 @@ def generate_launch_description():
             DeclareLaunchArgument('use_sim_time', default_value='true'),
             DeclareLaunchArgument('headless', default_value='false'),
             DeclareLaunchArgument('num_mobiles', default_value='1'),
-            DeclareLaunchArgument('spawn_unseen', default_value='false'),
+            DeclareLaunchArgument('spawn_unseen', default_value='true'),
             DeclareLaunchArgument('use_ground_truth', default_value='true'),
+            DeclareLaunchArgument('obstacles', default_value='false'),
             DeclareLaunchArgument('tree_file', default_value='process_order.xml'),
             DeclareLaunchArgument('dock_offset_x', default_value='0.0'),
             DeclareLaunchArgument('dock_offset_y', default_value='0.0'),
@@ -32,6 +33,7 @@ def generate_launch_description():
                     'num_mobiles': num,
                     'spawn_unseen': LaunchConfiguration('spawn_unseen'),
                     'use_ground_truth': LaunchConfiguration('use_ground_truth'),
+                    'obstacles': LaunchConfiguration('obstacles'),
                 }.items(),
             ),
             IncludeLaunchDescription(

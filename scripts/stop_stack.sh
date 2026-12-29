@@ -2,25 +2,21 @@
 # Stop the full sim_cell stack inside Docker (avoids duplicate action servers / bridges).
 set -o pipefail
 echo "stopping robotics stack ..."
-pkill -f 'ros2 launch sim_cell system.launch.py' 2>/dev/null || true
-pkill -f 'ign gazebo' 2>/dev/null || true
-pkill -f 'ruby.*gazebo' 2>/dev/null || true
-pkill -f 'gz sim' 2>/dev/null || true
-sleep 2
-# ros2 launch often leaves child nodes alive — kill workspace executables (narrow patterns).
-for pkg in sim_cell mobile_bringup mission_bt mission_order_queue arm_bringup part_perception fault_injection; do
-  pkill -f "/ws/install/${pkg}/" 2>/dev/null || true
-done
-pkill -f '/ws/install/robot_localization/' 2>/dev/null || true
-pkill -f '/opt/ros/humble/lib/nav2_' 2>/dev/null || true
-pkill -f 'parameter_bridge' 2>/dev/null || true
-pkill -f 'ros_gz_bridge' 2>/dev/null || true
+pkill -INT -f 'ros2 launch sim_cell' 2>/dev/null || true
 for _ in $(seq 1 10); do
-  if pgrep -f '/ws/install/sim_cell/' >/dev/null 2>&1; then
-    sleep 1
-    continue
-  fi
-  break
+  pgrep -f 'ros2 launch sim_cell' >/dev/null 2>&1 || break
+  sleep 1
+done
+# ros2 launch can leave child nodes behind; clean up what this project starts.
+for pat in 'ros2 launch sim_cell' 'ign gazebo' 'ruby.*gazebo' \
+  "$(cd "$(dirname "$0")/.." && pwd)/install/" /opt/ros/humble/lib/nav2_ \
+  /opt/ros/humble/lib/moveit_ros_move_group /opt/ros/humble/lib/robot_localization \
+  /opt/ros/humble/lib/robot_state_publisher /opt/ros/humble/lib/ros_gz_bridge \
+  /opt/ros/humble/lib/topic_tools /opt/ros/humble/lib/controller_manager; do
+  pkill -9 -f "$pat" 2>/dev/null || true
 done
 sleep 1
+# Killed nodes leave shared-memory files behind that disturb the next start. This removes
+# only the ones no running program uses.
+[ -x /opt/ros/humble/bin/fastdds ] && timeout 20 /opt/ros/humble/bin/fastdds shm clean >/dev/null 2>&1
 echo "stack stop done"

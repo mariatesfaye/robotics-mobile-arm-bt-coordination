@@ -36,6 +36,8 @@ class StationMutex(Node):
                     self._wait.append(req.robot_id)
                 res.granted = False
         else:
+            if req.robot_id in self._wait:
+                self._wait.remove(req.robot_id)
             if self._holder == req.robot_id:
                 self._holder = self._wait.popleft() if self._wait else ''
             res.granted = True

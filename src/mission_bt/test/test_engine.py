@@ -121,3 +121,43 @@ def test_dock_budget_two():
     tree = parse_tree(xml, {'DockAtStation': dock})
     assert tree.tick({}) == Status.FAILURE
     assert n['c'] == 2
+
+
+def _run_multi(pick_status, tree='process_order_multi.xml'):
+    import os
+
+    path = os.path.join(os.path.dirname(__file__), '..', 'trees', tree)
+    log = []
+
+    def act(name, status=Status.SUCCESS):
+        return lambda bb: log.append(name) or status
+
+    actions = {n: act(n) for n in (
+        'NavigateToNamedPose', 'LoadPartAtBin', 'AcquireStation', 'DockAtStation', 'EstimatePose',
+        'LogFault', 'RedockOrRefreshPose', 'ReleaseStation', 'ReportOrderComplete')}
+    actions['PickAndPlace'] = act('PickAndPlace', pick_status)
+    with open(path, encoding='utf-8') as f:
+        return parse_tree(f.read(), actions).tick({}), log
+
+
+def test_station_is_released_when_the_order_fails():
+    status, log = _run_multi(Status.FAILURE)
+    assert status == Status.FAILURE
+    assert log.count('PickAndPlace') == 3
+    assert log.count('AcquireStation') == log.count('ReleaseStation') == 1
+    assert log[-2:] == ['NavigateToNamedPose', 'ReleaseStation']  # leaves the dock first
+
+
+def test_single_robot_leaves_the_dock_when_the_order_fails():
+    status, log = _run_multi(Status.FAILURE, 'process_order.xml')
+    assert status == Status.FAILURE
+    assert log.count('PickAndPlace') == 3
+    assert log[-1] == 'NavigateToNamedPose'
+    assert 'ReportOrderComplete' not in log
+
+
+def test_station_is_released_once_on_success():
+    status, log = _run_multi(Status.SUCCESS)
+    assert status == Status.SUCCESS
+    assert log.count('ReleaseStation') == 1
+    assert log[-3:] == ['NavigateToNamedPose', 'ReleaseStation', 'ReportOrderComplete']

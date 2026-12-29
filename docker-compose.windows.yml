@@ -1,0 +1,23 @@
+# Windows 11 with Docker Desktop. Use it together with docker-compose.yml:
+#   export COMPOSE_FILE="docker-compose.yml;docker-compose.windows.yml"
+#
+# - Gazebo and RViz windows are shown through WSLg.
+# - The PC's graphics chip draws them (through /usr/lib/wsl); see _window_env() in
+#   demo_cell.launch.py. Everything else is drawn in software.
+# - Build output lives in Docker volumes. Reading it from a Windows folder made every
+#   ROS command start about 5 seconds later.
+services:
+  dev:
+    volumes:
+      - /run/desktop/mnt/host/wslg/.X11-unix:/tmp/.X11-unix
+      - /usr/lib/wsl:/usr/lib/wsl:ro
+      - ws_build:/ws/build
+      - ws_install:/ws/install
+      - ws_log:/ws/log
+    environment:
+      DISPLAY: ":0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+volumes:
+  ws_build:
+  ws_install:
+  ws_log:

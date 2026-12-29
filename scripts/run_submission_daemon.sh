@@ -40,14 +40,14 @@ else
   exit 1
 fi
 
-if ros2 run mission_order_queue submit_order --part box --slot slot_1 2>&1 | tee eval_results/e2e/submit_order.log; then
+if ros2 run mission_order_queue submit_order --part box --slot slot_1 --wait 2>&1 | tee eval_results/e2e/submit_order.log; then
   log "e2e submit_order ok"
 else
   log "e2e submit_order FAIL"
   exit 1
 fi
 
-log "starting matrix (240 trials; resumable)"
+log "starting matrix (300 trials; resumable)"
 ./scripts/run_matrix.sh 2>&1 | tee -a eval_results/matrix.log
 log "matrix finished exit=$?"
 if test -f eval_results/trials.csv; then

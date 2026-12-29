@@ -5,7 +5,6 @@ from __future__ import annotations
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
-from std_msgs.msg import String
 
 from mission_interfaces.action import (
     DockAtStation,
@@ -14,7 +13,7 @@ from mission_interfaces.action import (
     PickAndPlace,
 )
 from mission_interfaces.msg import Order
-from mission_interfaces.srv import PopOrder
+from mission_interfaces.srv import LoadPart, PopOrder
 
 
 class Orchestrator(Node):
@@ -28,7 +27,7 @@ class Orchestrator(Node):
         self._est = ActionClient(self, EstimatePartPose, '/arm/estimate_part_pose')
         self._pp = ActionClient(self, PickAndPlace, '/arm/pick_and_place')
         self._pop = self.create_client(PopOrder, '/mission/pop_order')
-        self._attach = self.create_publisher(String, '/sim/attach', 10)
+        self._load = self.create_client(LoadPart, '/sim/load_part')
         self.create_timer(1.0, self._tick)
         self._busy = False
 
@@ -67,7 +66,10 @@ class Orchestrator(Node):
         nav.pose_name = 'part_bin_A'
         nav.robot_id = self._robot
         self._send(self._nav, nav)
-        self._attach.publish(String(data=f'{order.part_id},{self._robot}'))
+        loaded = self._load.call_async(
+            LoadPart.Request(part_id=order.part_id, robot_id=self._robot)
+        )
+        rclpy.spin_until_future_complete(self, loaded)
         nav.pose_name = 'approach_dock'
         self._send(self._nav, nav)
         dock = DockAtStation.Goal()
@@ -81,6 +83,7 @@ class Orchestrator(Node):
         pp.shelf_slot = order.shelf_slot
         if est_res is not None:
             pp.part_pose = est_res.result.pose
+            pp.grasp_pose = est_res.result.grasp_pose
         self._send(self._pp, pp)
         nav.pose_name = 'staging'
         self._send(self._nav, nav)

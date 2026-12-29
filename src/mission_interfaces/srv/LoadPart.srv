@@ -1,0 +1,6 @@
+# Stands in for the person or dispenser that puts a part on the robot at the bin.
+string part_id
+string robot_id
+---
+bool success
+string message

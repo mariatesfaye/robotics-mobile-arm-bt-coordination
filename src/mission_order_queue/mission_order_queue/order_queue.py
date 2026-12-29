@@ -13,14 +13,16 @@ class OrderQueue(Node):
     def __init__(self) -> None:
         super().__init__('order_queue')
         self._q: deque[Order] = deque()
+        self._count = 0
         self.create_service(SubmitOrder, 'submit_order', self._submit)
         self.create_service(PopOrder, 'pop_order', self._pop)
         self.get_logger().info('Order queue ready')
 
     def _submit(self, req: SubmitOrder.Request, res: SubmitOrder.Response):
         order = req.order
+        self._count += 1
         if not order.order_id:
-            order.order_id = f'ord-{len(self._q)+1}'
+            order.order_id = f'ord-{self._count}'
         self._q.append(order)
         res.accepted = True
         res.message = f'queued {order.order_id} size={len(self._q)}'

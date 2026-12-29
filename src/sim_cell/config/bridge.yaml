@@ -1,87 +1,79 @@
-# ros_gz_bridge for Humble + Fortress.
+# ros_gz_bridge for Humble + Fortress. The arm is not here: gz_ros2_control
+# connects it to ROS 2 directly.
 - ros_topic_name: "/world/cell/pose/info"
-  gz_topic_name: "/world/cell/pose/info"
+  gz_topic_name: "/world/cell/dynamic_pose/info"
   ros_type_name: "tf2_msgs/msg/TFMessage"
   gz_type_name: "gz.msgs.Pose_V"
   direction: GZ_TO_ROS
+# Gazebo sends one clock message per physics step (500 Hz). topic_tools in
+# demo_cell.launch.py passes 40 Hz on to /clock; otherwise every Python node burns CPU on it.
+- ros_topic_name: "/clock_raw"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+# Lazy: the camera is rendered only while someone listens, which saves most of the CPU time.
 - ros_topic_name: "/arm/camera/depth_image"
   gz_topic_name: "/rgbd/depth_image"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
+  lazy: true
 - ros_topic_name: "/arm/camera/image"
   gz_topic_name: "/rgbd/image"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
+  lazy: true
 - ros_topic_name: "/arm/camera/camera_info"
   gz_topic_name: "/rgbd/camera_info"
   ros_type_name: "sensor_msgs/msg/CameraInfo"
   gz_type_name: "gz.msgs.CameraInfo"
   direction: GZ_TO_ROS
+  lazy: true
 - ros_topic_name: "/arm/camera/points"
   gz_topic_name: "/rgbd/points"
   ros_type_name: "sensor_msgs/msg/PointCloud2"
   gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS
-- ros_topic_name: "/clock"
-  gz_topic_name: "/clock"
-  ros_type_name: "rosgraph_msgs/msg/Clock"
-  gz_type_name: "gz.msgs.Clock"
-  direction: GZ_TO_ROS
+  lazy: true
 - ros_topic_name: "/mobile/cmd_vel"
-  gz_topic_name: "/model/mobile/cmd_vel"
+  gz_topic_name: "/mobile/cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"
   gz_type_name: "gz.msgs.Twist"
   direction: ROS_TO_GZ
-# /mobile/odom is published by mobile_bringup/world_pose_odom from Pose_V (VelocityControl base).
+- ros_topic_name: "/mobile/wheel_odom"
+  gz_topic_name: "/mobile/wheel_odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+- ros_topic_name: "/mobile/imu"
+  gz_topic_name: "/mobile/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
 - ros_topic_name: "/mobile/scan"
-  gz_topic_name: "/scan"
+  gz_topic_name: "/mobile/scan"
   ros_type_name: "sensor_msgs/msg/LaserScan"
   gz_type_name: "gz.msgs.LaserScan"
   direction: GZ_TO_ROS
 - ros_topic_name: "/mobile2/cmd_vel"
-  gz_topic_name: "/model/mobile2/cmd_vel"
+  gz_topic_name: "/mobile2/cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"
   gz_type_name: "gz.msgs.Twist"
   direction: ROS_TO_GZ
-- ros_topic_name: "/mobile2/odom"
-  gz_topic_name: "/model/mobile2/odometry"
+- ros_topic_name: "/mobile2/wheel_odom"
+  gz_topic_name: "/mobile2/wheel_odom"
   ros_type_name: "nav_msgs/msg/Odometry"
   gz_type_name: "gz.msgs.Odometry"
   direction: GZ_TO_ROS
+- ros_topic_name: "/mobile2/imu"
+  gz_topic_name: "/mobile2/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
 - ros_topic_name: "/mobile2/scan"
-  gz_topic_name: "/model/mobile2/scan"
+  gz_topic_name: "/mobile2/scan"
   ros_type_name: "sensor_msgs/msg/LaserScan"
   gz_type_name: "gz.msgs.LaserScan"
   direction: GZ_TO_ROS
-- ros_topic_name: "/arm/joint/shoulder_pan_joint/cmd_pos"
-  gz_topic_name: "/arm/joint/shoulder_pan_joint/cmd_pos"
-  ros_type_name: "std_msgs/msg/Float64"
-  gz_type_name: "gz.msgs.Double"
-  direction: ROS_TO_GZ
-- ros_topic_name: "/arm/joint/shoulder_lift_joint/cmd_pos"
-  gz_topic_name: "/arm/joint/shoulder_lift_joint/cmd_pos"
-  ros_type_name: "std_msgs/msg/Float64"
-  gz_type_name: "gz.msgs.Double"
-  direction: ROS_TO_GZ
-- ros_topic_name: "/arm/joint/elbow_joint/cmd_pos"
-  gz_topic_name: "/arm/joint/elbow_joint/cmd_pos"
-  ros_type_name: "std_msgs/msg/Float64"
-  gz_type_name: "gz.msgs.Double"
-  direction: ROS_TO_GZ
-- ros_topic_name: "/arm/joint/wrist_1_joint/cmd_pos"
-  gz_topic_name: "/arm/joint/wrist_1_joint/cmd_pos"
-  ros_type_name: "std_msgs/msg/Float64"
-  gz_type_name: "gz.msgs.Double"
-  direction: ROS_TO_GZ
-- ros_topic_name: "/arm/joint/wrist_2_joint/cmd_pos"
-  gz_topic_name: "/arm/joint/wrist_2_joint/cmd_pos"
-  ros_type_name: "std_msgs/msg/Float64"
-  gz_type_name: "gz.msgs.Double"
-  direction: ROS_TO_GZ
-- ros_topic_name: "/arm/joint/wrist_3_joint/cmd_pos"
-  gz_topic_name: "/arm/joint/wrist_3_joint/cmd_pos"
-  ros_type_name: "std_msgs/msg/Float64"
-  gz_type_name: "gz.msgs.Double"
-  direction: ROS_TO_GZ

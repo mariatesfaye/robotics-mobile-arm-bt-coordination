@@ -1,0 +1,9 @@
+planner_configs:
+  RRTConnect:
+    type: geometric::RRTConnect
+    range: 0.0
+manipulator:
+  default_planner_config: RRTConnect
+  planner_configs: [RRTConnect]
+  # Collision check about every 0.015 rad, 1 to 2 cm at the gripper. Coarser steps miss the shelf edge.
+  longest_valid_segment_fraction: 0.0005

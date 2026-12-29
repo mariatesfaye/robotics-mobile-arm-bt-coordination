@@ -1,19 +1,23 @@
-# Lab 2 pattern: robot_localization EKF fuses wheel odom (+ IMU if present).
+# Lab 2 pattern: robot_localization fuses wheel odometry and the IMU and owns
+# <robot>/odom -> <robot>/base_link. @NS@ is replaced by mobile.launch.py.
 /**:
   ekf_filter_node:
     ros__parameters:
-      frequency: 30.0
+      frequency: 20.0
       two_d_mode: true
-      publish_tf: false
-      map_frame: map
-      odom_frame: odom
-      base_link_frame: mobile/base_link
-      world_frame: odom
-      odom0: odom
-      odom0_config: [true, true, false,
-                     false, false, true,
+      publish_tf: true
+      odom_frame: @NS@/odom
+      base_link_frame: @NS@/base_link
+      world_frame: @NS@/odom
+      odom0: wheel_odom
+      odom0_config: [false, false, false,
                      false, false, false,
+                     true, true, false,
                      false, false, true,
                      false, false, false]
-      odom0_differential: false
-      use_sim_time: true
+      imu0: imu
+      imu0_config: [false, false, false,
+                    false, false, false,
+                    false, false, false,
+                    false, false, true,
+                    false, false, false]

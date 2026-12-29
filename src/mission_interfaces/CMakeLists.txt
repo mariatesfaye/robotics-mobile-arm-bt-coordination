@@ -19,6 +19,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/PopOrder.srv"
   "srv/InjectFault.srv"
   "srv/SetStationBusy.srv"
+  "srv/LoadPart.srv"
   "action/NavigateToNamedPose.action"
   "action/DockAtStation.action"
   "action/EstimatePartPose.action"

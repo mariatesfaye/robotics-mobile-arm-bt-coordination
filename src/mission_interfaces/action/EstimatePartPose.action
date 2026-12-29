@@ -2,6 +2,8 @@ string part_id
 ---
 bool success
 geometry_msgs/PoseStamped pose
+# Where to put the gripper: x axis along the finger width, y axis is the closing direction.
+geometry_msgs/PoseStamped grasp_pose
 float32 confidence
 string failure_code
 ---

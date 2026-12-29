@@ -34,6 +34,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-humble-behaviortree-cpp-v3 \
     ros-humble-behaviortree-cpp \
     ros-humble-controller-manager \
+    ros-humble-gz-ros2-control \
+    ros-humble-ros2-controllers \
+    ros-humble-std-srvs \
+    ros-humble-topic-tools \
     ros-humble-joint-trajectory-controller \
     ros-humble-position-controllers \
     python3-pip \
@@ -45,6 +49,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-transforms3d \
     python3-pytest \
     python3-lxml \
+    && rm -rf /var/lib/apt/lists/*
+
+# The base image ships tf2 0.25.22, which can deadlock while a laser scan and a transform
+# arrive together: Nav2 then freezes for good (ros2/geometry2 #982, fixed in 0.25.24).
+RUN apt-get update && apt-get install -y --only-upgrade 'ros-humble-tf2*' ros-humble-geometry2 \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' ros-humble-tf2)" ge 0.25.24 \
     && rm -rf /var/lib/apt/lists/*
 
 ENV GZ_SIM_RESOURCE_PATH=/ws/install/sim_cell/share/sim_cell/models:/ws/src/sim_cell/models

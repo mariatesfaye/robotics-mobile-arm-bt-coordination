@@ -1,103 +1,76 @@
-# Submission runbook (run on your machine, not in Cursor agent)
+# Submission runbook
 
-Cursor agents time out on long Docker/Gazebo work. **You** run these commands in a normal terminal; everything logs to `eval_results/` so you can resume after disconnects.
+How to build, check, demonstrate and evaluate the system. Everything runs in Docker and logs to `eval_results/`, so you can stop and continue at any time.
 
-## One-time setup
+Run the commands from the repository folder: on Linux in a terminal, on Windows in **Git Bash** with Docker Desktop running, after `export COMPOSE_FILE="docker-compose.yml;docker-compose.windows.yml"`. The scripts create a container named `robotics-eval`, which the others reuse.
+
+## 1. Build (once, and after code changes)
 
 ```bash
-cd /path/to/robotics
 docker compose build
-docker compose run -d --name robotics-eval dev bash -c 'sleep infinity'
-docker update --restart=unless-stopped robotics-eval
-docker exec -w /ws robotics-eval bash -lc \
-  'source /opt/ros/humble/setup.bash && colcon build --symlink-install && source install/setup.bash'
+./scripts/submit_from_host.sh build
 ```
 
-Do **not** use GUI Gazebo in Docker without `xhost` — always use **headless** via the scripts below.
-
-`ros2` is **not** on the Ubuntu 24.04 host — only inside Docker:
-
-```bash
-./scripts/ros2_in_docker.sh action list
-./scripts/ros2_in_docker.sh run mission_order_queue submit_order --part box --slot slot_1
-```
-
-After changing `mission_bt` or `mobile_bringup`, restart the stack:
-
-```bash
-FORCE_LAUNCH=1 ./scripts/submit_from_host.sh launch
-```
-
-Before the 240-trial matrix, prove **one** scored trial with `success=True`:
-
-```bash
-./scripts/verify_one_trial.sh
-```
-
-## Fast path (~10 minutes): code gates + smoke + one order
-
-From the **host**:
+## 2. Quick check: one real order
 
 ```bash
 ./scripts/submit_from_host.sh quick
 ```
 
-Check (from repo root on the host — same folder as `docker-compose.yml`):
+This starts the simulator without a window, runs the smoke test and the behaviour-tree checks, then submits one order and waits for it. The last lines must show `success=True`.
+
+| Log | Expect |
+|-----|--------|
+| `eval_results/smoke.log` | `ALL SMOKE CHECKS PASSED` |
+| `eval_results/prove_attempts.log` | `PASS Retry(3)` and `PASS Retry(2)` |
+| `eval_results/e2e/submit_order.log` | `success=True` |
+
+Unit tests and tree checks alone: `./scripts/submit_from_host.sh gates`.
+
+If something fails, search `eval_results/launch_headless.log` for `ERROR` or `process has died`.
+
+After changing code, restart the running stack with `FORCE_LAUNCH=1 ./scripts/submit_from_host.sh launch`.
+
+## 3. Demonstrate
+
+See "Watch it" in the [README](../README.md) for the version with the Gazebo and RViz windows. Orders can also be sent from outside the container:
 
 ```bash
-grep 'ALL SMOKE CHECKS PASSED' eval_results/smoke.log
-tail eval_results/e2e/submit_order.log
+./scripts/ros2_in_docker.sh run mission_order_queue submit_order --part cylinder --slot slot_2 --wait
 ```
 
-If `grep` prints nothing but `quick` showed `ALL SMOKE CHECKS PASSED` on the terminal, the log file may not have flushed yet; run `cat eval_results/smoke.log` or re-run `./scripts/submit_from_host.sh smoke`.
-
-**If `quick` or `smoke` fails:** open `eval_results/launch_headless.log` on the host. Search for `ERROR`, `process has died`, or `spawn_entity` timeouts — paste that block when asking for help (e.g. Gazebo GUI crash means you launched without `headless:=true`).
-- `cat eval_results/prove_attempts.log` → `PASS Retry(3)` and `PASS Retry(2)`
-- `cat eval_results/e2e/submit_order.log` → should not say `submit_order not available`
-
-Unit tests (no ROS):
+Record a video (inside the container, `./scripts/submit_from_host.sh shell`). Start the system in the background, wait until it is up, then record while an order runs:
 
 ```bash
-docker exec -w /ws robotics-eval bash -lc 'source install/setup.bash && python3 -m pytest -q'
+./scripts/start_system.sh headless:=true rviz:=false obstacles:=true >/tmp/system.log 2>&1 &
+source install/setup.bash
+./scripts/record_video.sh eval_results/video/demo.mp4 'ros2 run mission_order_queue submit_order --part box --slot slot_1 --wait'
+./scripts/stop_stack.sh
 ```
 
-## Evaluation matrix (~12–18 hours)
-
-System must stay up. Start the matrix in the **background**:
+## 4. Evaluation
 
 ```bash
-./scripts/submit_from_host.sh matrix-bg   # starts headless sim if needed, then matrix
+./scripts/submit_from_host.sh matrix-bg
 tail -f eval_results/matrix.log
 ```
 
-**Important:** `run_matrix.sh` only submits trials; it does **not** start Gazebo by itself. `matrix-bg` now calls `launch` first. If you see `submit_order missing` in `matrix.log`, the stack was down — re-run `matrix-bg` after `quick` or `launch`.
+The script starts the simulator itself, all baseline cells first, then all system cells, each time without and then with obstacles. Run it again after an interruption: it skips trials already in `eval_results/trials.csv`. See [`evaluation_protocol.md`](evaluation_protocol.md) for the time it needs and for running fewer trials.
 
-Resumable: stop anytime; restart `matrix-bg` — it skips non-flake rows already in `eval_results/trials.csv`.
+**Keep the computer awake.** On a laptop, plug it in, leave the lid open and switch off automatic sleep while it runs. Sleep pauses the simulation.
 
-## After the matrix
+## 5. Results
 
 ```bash
 ./scripts/submit_from_host.sh results
 ```
 
-This updates `docs/results.md` **only** from `eval_results/trials.csv` and `flakes.csv` (no invented numbers).
+This rewrites the tables in [`results.md`](results.md) from the CSV files. Then update [`submission_checklist.md`](submission_checklist.md).
 
-Then tick items in [`submission_checklist.md`](submission_checklist.md).
-
-## Status without the agent
+## Other commands
 
 ```bash
 ./scripts/submit_from_host.sh status
-wc -l eval_results/trials.csv 2>/dev/null
+./scripts/submit_from_host.sh stop      # stop the simulator
+./scripts/submit_from_host.sh shell     # open a shell in the container
 ```
-
-## What is “submission-ready”?
-
-| Layer | Requirement |
-|-------|-------------|
-| **Code** | `colcon build` + `pytest` + BT prove-attempts |
-| **Bring-up** | `eval_results/smoke.log` all five checks PASS (headless) |
-| **Demo** | `eval_results/e2e/submit_order.log` for `box` → `slot_1` |
-| **Marks / protocol** | `eval_results/trials.csv` (240 non-flake rows) + filled `docs/results.md` |
-
-The repo can be **implementation-ready** after the quick path; it is **fully submission-ready** only after the matrix and `results.md` are populated from CSV.

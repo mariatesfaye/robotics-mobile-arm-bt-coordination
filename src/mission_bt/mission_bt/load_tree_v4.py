@@ -61,6 +61,8 @@ MISSION_ACTIONS = {
     'LogFault',
     'RedockOrRefreshPose',
     'ReportOrderComplete',
+    'AcquireStation',
+    'ReleaseStation',
 }
 
 DECORATORS_ONE_CHILD = {
